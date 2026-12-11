@@ -56,7 +56,7 @@ Self-test yang disediakan memeriksa:
 | M-20 | Muat dua kontainer kecil, lalu transshipment atau delete permanen salah satunya | Berat positif sisa tetap terpelihara dan audit tetap OK. |
 | M-21 | Muat 500 kontainer berbobot 0.1 ton | Agregat hasil traversal 50.0 ton sesuai metadata kapal; audit OK. |
 | M-22 | Tambah kapal dengan negara `Indonesia`, `indonesia`, dan `INDONESIA`, lalu menu 9 | Ketiganya masuk satu baris rekap negara. |
-| M-23 | Daftarkan kontainer dengan variasi `PT Samudra`, `pt samudra`, dan spasi ganda, lalu menu 7 | Pemilik dihitung satu kelompok; label bersih pertama ditampilkan. |
+| M-23 | Daftarkan kontainer dengan variasi `PT Samudra`, `pt samudra`, dan spasi ganda, lalu menu 7 | Variasi penulisan dihitung sebagai satu entitas pemilik; label bersih pertama ditampilkan. |
 | M-24 | Menu 15 | Tautan Tracktainer/COSCO ditampilkan; tidak ada prompt nomor kontainer atau request API. |
 | M-25 | Self-test `deleteKapal` | Parent kosong pertama/tengah/terakhir dapat dihapus; Parent dengan Child ditolak. |
 
