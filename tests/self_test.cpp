@@ -1,4 +1,5 @@
 #include "application.hpp"
+#include "application_internal.hpp"
 #include "bst.hpp"
 #include "input.hpp"
 #include "mll.hpp"
@@ -218,6 +219,11 @@ void testDeleteKapalPrimitive() {
     clearListKapal(list);
 }
 
+void testAsciiWhitespaceNormalizationHelper() {
+    assert(app_detail::normalizeDisplayText("  PT\\t  Samudra  ") == "PT Samudra");
+    assert(app_detail::normalizeGroupingKey("  pT\\t  sAmUdRa  ") == "PT SAMUDRA");
+}
+
 void testCaseInsensitiveOwnerAndCountryGrouping() {
     const std::string transcript = runInputSession(
         "2\n"
@@ -226,7 +232,7 @@ void testCaseInsensitiveOwnerAndCountryGrouping() {
         "1\nKPL-ID-3\nKapal C\n  INDONESIA   \n5\n"
         "2\nMSKU1234565\n20\n10\nPT Samudra\n"
         "2\nCMAU1122332\n20\n10\npt samudra\n"
-        "2\nTGHU7654320\n20\n10\nPT\tSamudra\n"
+        "2\nTGHU7654320\n20\n10\nPT   Samudra\n"
         "7\n"
         "9\n"
         "0\n");
@@ -493,6 +499,7 @@ int main() {
     testBST();
     testMLL();
     testDeleteKapalPrimitive();
+    testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
     testDemoAndAudit();
     testInteractiveWorkflow();
