@@ -85,8 +85,8 @@ Folder `build/` dan `build-sanitized/` adalah keluaran lokal dan sengaja tidak d
 - `ListKapal.first` dan `ListKapal.last` menunjuk Parent pertama dan terakhir.
 - `ElmKapal` menyimpan data kapal, pointer `next`, dan `firstKontainer`.
 - `ElmKontainer` menyimpan data kontainer aktif dan pointer `next`.
-- Parent disisipkan di akhir melalui `insertLastKapal`.
-- Child disisipkan di awal daftar kapal melalui `insertFirstKontainer`.
+- Parent disisipkan di akhir melalui `insertLastKapal`; Parent kosong dilepas melalui primitif `deleteKapal`.
+- Child disisipkan di awal daftar kapal melalui `insertFirstKontainer` dan dilepas melalui `detachKontainer`.
 - Satu nomor kontainer hanya boleh memiliki satu relasi aktif pada satu waktu.
 
 ### BST
@@ -106,26 +106,30 @@ Folder `build/` dan `build-sanitized/` adalah keluaran lokal dan sengaja tidak d
 | `DIMUAT` | Sedang berada pada satu kapal | Tepat satu |
 | `DIBONGKAR` | Telah dilepas; kode kapal terakhir dipertahankan | Tidak ada |
 
-### Fitur console
+### Pemetaan 15 menu console
 
-| Menu | Fungsi |
-|---:|---|
-| 1 | Tambah data kapal |
-| 2 | Daftarkan kontainer ke BST |
-| 3 | Muat kontainer ke kapal |
-| 4 | Bongkar kontainer dari kapal |
-| 5 | Lacak kontainer pada registri lokal |
-| 6 | Tampilkan kapal dan kontainer aktif |
-| 7 | Laporan kapal dengan berat aktif terbesar dan pemilik dengan registrasi terbanyak |
-| 8 | Transshipment antarkapal |
-| 9 | Rekap berat aktif per negara asal kapal |
-| 10 | Operasi dan analisis BST |
-| 11 | Hapus kontainer permanen |
-| 12 | Hapus kapal dengan kebijakan auto-unload |
-| 13 | Statistik MLL |
-| 14 | Audit konsistensi MLL-BST dan agregat |
-| 15 | Pusat tracking lokal dan referensi halaman COSCO eksternal |
-| 0 | Keluar dan bersihkan memori |
+| Menu | Kategori | Fungsi |
+|---:|---|---|
+| 1 | Input pendukung | Tambah data kapal |
+| 2 | Input pendukung | Daftarkan kontainer ke BST |
+| 3 | Fitur inti | Muat kontainer ke kapal |
+| 4 | Fitur inti | Bongkar kontainer dari kapal |
+| 5 | Fitur inti | Lacak kontainer pada registri lokal |
+| 6 | Tampilan pendukung | Tampilkan kapal dan kontainer aktif |
+| 7 | Fitur inti | Laporan berat aktif terbesar dan pemilik dengan registrasi terbanyak |
+| 8 | Fitur tambahan | Transshipment antarkapal |
+| 9 | Fitur tambahan | Rekap berat aktif per negara asal kapal |
+| 10 | Eksplorasi BST | Operasi, traversal, tinggi, dan balance factor |
+| 11 | Fitur tambahan | Hapus kontainer permanen |
+| 12 | Fitur tambahan | Hapus kapal dengan auto-unload |
+| 13 | Eksplorasi MLL | Statistik Parent, Child, TEU, dan berat |
+| 14 | Audit | Audit konsistensi MLL-BST dan agregat |
+| 15 | Referensi eksternal | Tampilkan tautan Tracktainer/COSCO untuk dibuka manual |
+| 0 | Keluar | Bersihkan memori dan tutup program |
+
+Kategori di atas mengelompokkan fungsi yang tersedia pada implementasi; kategori ini bukan pengganti instruksi resmi penilaian. Menu 5 melakukan tracking data lokal. Menu 15 hanya menampilkan tautan eksternal dan tidak mengulang proses tracking atau mengakses API.
+
+Penjelasan lengkap tentang fitur inti, fungsi pendukung, saran yang belum diimplementasikan, dan bahan eksplorasi tersedia pada [docs/11_PETA_FITUR_SARAN_EKSPLORASI.md](docs/11_PETA_FITUR_SARAN_EKSPLORASI.md).
 
 ## Validasi dan batas simulasi
 
@@ -222,7 +226,7 @@ Proyek ini menerapkan baseline defensive programming untuk demonstrasi lokal, bu
 - Jumlah node dan rentang berat dibatasi untuk mengurangi risiko penggunaan memori dan overflow numerik.
 - Transaksi memvalidasi status, relasi, kapasitas, dan agregat sebelum perubahan struktur.
 - Menu audit memeriksa invariants MLL-BST dan konsistensi agregat.
-- Workflow GitHub Actions dan CodeQL disiapkan, tetapi baru menghasilkan status setelah source di-push dan workflow berjalan.
+- GitHub Actions CI dan CodeQL dijalankan melalui push/pull request. Periksa hasil untuk commit yang tepat pada tab Actions; keberhasilan satu commit tidak otomatis membuktikan commit lain bebas masalah.
 
 Baca [`SECURITY.md`](SECURITY.md), [`docs/08_SECURITY_AND_THREAT_MODEL.md`](docs/08_SECURITY_AND_THREAT_MODEL.md), [`docs/09_GITHUB_ACCOUNT_AND_REPOSITORY_HARDENING.md`](docs/09_GITHUB_ACCOUNT_AND_REPOSITORY_HARDENING.md), dan [`docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md`](docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md). Tidak ada jaminan aplikasi bebas bug. Jangan gunakan untuk keputusan operasional atau data rahasia.
 
