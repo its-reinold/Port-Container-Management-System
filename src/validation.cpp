@@ -26,8 +26,8 @@ std::string toUpperAscii(const std::string& value) {
 }
 
 static bool isAsciiWhitespace(unsigned char character) {
-    return character == ' ' || character == '\\t' || character == '\\n' ||
-           character == '\\r' || character == '\\f' || character == '\\v';
+    return character == ' ' || character == '\t' || character == '\n' ||
+           character == '\r' || character == '\f' || character == '\v';
 }
 
 std::string normalizeDisplayText(const std::string& value) {
