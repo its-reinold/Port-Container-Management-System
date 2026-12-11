@@ -26,7 +26,7 @@ bool Application::auditRegistryNode(const NodeBST* node, std::ostream& output) c
             output << "[ERROR] Key BST tidak valid: " << node->info.nomorKontainer << " — " << reason << "\n";
             valid = false;
         }
-        if (kebutuhanTEU(node->info.ukuranKaki) == -1 || !isPositiveFinite(node->info.beratTon) ||
+        if (kebutuhanTEU(node->info.ukuranKaki) == -1 || !isPositiveFinite(node->info.beratTon) || node->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
             trimText(node->info.pemilik).empty()) {
             output << "[ERROR] Metadata fisik/identitas BST tidak valid untuk " << node->info.nomorKontainer << ".\n";
             valid = false;
@@ -77,7 +77,8 @@ bool Application::runIntegrityAudit(std::ostream& output) const {
         while (child != nullptr) {
             ++totalChildren;
             const int teu = kebutuhanTEU(child->info.ukuranKaki);
-            if (teu == -1 || !isPositiveFinite(child->info.beratTon)) {
+            if (teu == -1 || !isPositiveFinite(child->info.beratTon) ||
+                child->info.beratTon > MAX_CONTAINER_WEIGHT_TON) {
                 output << "[ERROR] Data fisik Child tidak valid pada " << child->info.nomorKontainer << ".\n";
                 valid = false;
             } else {

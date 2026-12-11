@@ -184,6 +184,8 @@ bool Application::unloadContainerInternal(const std::string& shipCode,
             message = "Relasi Child tidak unik atau metadata Child/BST tidak cocok. Data tidak diubah.";
         } else if (kebutuhanTEU(child->info.ukuranKaki) < 1 ||
                    ship->info.teuTerpakai < kebutuhanTEU(child->info.ukuranKaki) ||
+                   !isPositiveFinite(child->info.beratTon) ||
+                   child->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
                    !std::isfinite(ship->info.totalBeratTon) ||
                    ship->info.totalBeratTon + 0.0001 < child->info.beratTon) {
             valid = false;
@@ -323,6 +325,8 @@ void Application::permanentDeleteContainer(bool& running) {
                         std::cout << "Dibatalkan: relasi MLL dan metadata BST tidak cocok.\n";
                     } else if (kebutuhanTEU(activeChild->info.ukuranKaki) < 1 ||
                                ownerShip->info.teuTerpakai < kebutuhanTEU(activeChild->info.ukuranKaki) ||
+                               !isPositiveFinite(activeChild->info.beratTon) ||
+                               activeChild->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
                                !std::isfinite(ownerShip->info.totalBeratTon) ||
                                ownerShip->info.totalBeratTon + 0.0001 < activeChild->info.beratTon) {
                         ready = false;

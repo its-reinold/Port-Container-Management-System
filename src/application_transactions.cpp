@@ -52,7 +52,9 @@ void Application::transshipment(bool& running) {
             } else {
                 const int required = kebutuhanTEU(record->info.ukuranKaki);
                 const ElmKontainer* movingChild = findKontainer(source, number);
-                if (required < 1 || source->info.teuTerpakai < required ||
+                if (required < 1 || !isPositiveFinite(record->info.beratTon) ||
+                    record->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
+                    source->info.teuTerpakai < required ||
                     !std::isfinite(source->info.totalBeratTon) ||
                     source->info.totalBeratTon + 0.0001 < record->info.beratTon) {
                     valid = false;
