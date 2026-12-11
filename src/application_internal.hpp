@@ -30,8 +30,8 @@ inline bool sameContainerData(const InfoKontainer& child, const InfoBST& registr
 }
 
 inline bool isAsciiWhitespace(unsigned char character) {
-    return character == ' ' || character == '\\t' || character == '\\n' ||
-           character == '\\r' || character == '\\f' || character == '\\v';
+    return character == ' ' || character == '\t' || character == '\n' ||
+           character == '\r' || character == '\f' || character == '\v';
 }
 
 inline std::string normalizeDisplayText(const std::string& value) {
