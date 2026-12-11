@@ -18,14 +18,7 @@ using namespace app_detail;
 
 void Application::registerContainer(bool& running) {
     std::string rawNumber;
-    std::string owner;
-    int size = 0;
-    double weight = 0.0;
-    if (!readRequiredText("Nomor kontainer 11 karakter: ", rawNumber, 32U) ||
-        !readIntInRange("Ukuran kontainer [20/40]: ", 20, 40, size) ||
-        !readPositiveDouble("Berat kontainer (ton, gunakan titik desimal): ", weight,
-                           MAX_CONTAINER_WEIGHT_TON) ||
-        !readRequiredText("Nama pemilik: ", owner, 100U)) {
+    if (!readRequiredText("Nomor kontainer 11 karakter: ", rawNumber, 32U)) {
         running = false;
         return;
     }
@@ -33,20 +26,44 @@ void Application::registerContainer(bool& running) {
     std::string number;
     std::string reason;
     if (!validateContainerNumber(rawNumber, number, reason)) {
-        std::cout << "Registrasi ditolak: " << reason << "\n";
-    } else if (kebutuhanTEU(size) == -1) {
-        std::cout << "Registrasi ditolak: ukuran harus 20 atau 40 kaki.\n";
-    } else if (containerCount() >= MAX_CONTAINER_RECORDS) {
+        std::cout << "Registrasi ditolak: " << reason << "\\n";
+        return;
+    }
+
+    int size = 0;
+    bool validSize = false;
+    while (running && !validSize) {
+        if (!readIntInRange("Ukuran kontainer [20/40]: ", 20, 40, size)) {
+            running = false;
+            return;
+        }
+        if (kebutuhanTEU(size) == -1) {
+            std::cout << "Registrasi ditolak: ukuran harus tepat 20 atau 40 kaki. Berat dan pemilik belum diminta.\\n";
+        } else {
+            validSize = true;
+        }
+    }
+
+    double weight = 0.0;
+    std::string owner;
+    if (!readPositiveDouble("Berat kontainer (ton, gunakan titik desimal): ", weight,
+                            MAX_CONTAINER_WEIGHT_TON) ||
+        !readRequiredText("Nama pemilik: ", owner, 100U)) {
+        running = false;
+        return;
+    }
+
+    if (containerCount() >= MAX_CONTAINER_RECORDS) {
         std::cout << "Batas simulasi tercapai: maksimal " << MAX_CONTAINER_RECORDS
-                  << " registrasi kontainer.\n";
+                  << " registrasi kontainer.\\n";
     } else if (findNodeBST(rootBST_, number) != nullptr) {
-        std::cout << "Registrasi ditolak: nomor kontainer sudah ada di BST.\n";
+        std::cout << "Registrasi ditolak: nomor kontainer sudah ada di BST.\\n";
     } else {
         InfoBST info{number, size, weight, owner, StatusKontainer::TERDAFTAR, ""};
         if (insertNodeBST(rootBST_, info)) {
-            std::cout << "Kontainer berhasil didaftarkan ke BST dengan status TERDAFTAR.\n";
+            std::cout << "Kontainer berhasil didaftarkan ke BST dengan status TERDAFTAR.\\n";
         } else {
-            std::cout << "Gagal alokasi node BST. Data tidak berubah.\n";
+            std::cout << "Gagal alokasi node BST. Data tidak berubah.\\n";
         }
     }
 }
