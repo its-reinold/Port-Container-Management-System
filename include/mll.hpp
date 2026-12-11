@@ -1,0 +1,22 @@
+#ifndef MLL_HPP
+#define MLL_HPP
+
+#include "models.hpp"
+
+void createListKapal(ListKapal& list);
+ElmKapal* createElmKapal(const InfoKapal& info);
+ElmKontainer* createElmKontainer(const InfoKontainer& info);
+bool insertLastKapal(ListKapal& list, ElmKapal* kapal);
+bool insertFirstKontainer(ElmKapal* kapal, ElmKontainer* kontainer);
+ElmKapal* findKapal(ListKapal& list, const std::string& kodeKapal);
+const ElmKapal* findKapal(const ListKapal& list, const std::string& kodeKapal);
+ElmKontainer* findKontainer(ElmKapal* kapal, const std::string& nomorKontainer);
+const ElmKontainer* findKontainer(const ElmKapal* kapal, const std::string& nomorKontainer);
+int hitungKontainerDariKapal(const ElmKapal* kapal);
+int hitungKapalDariKontainer(const ListKapal& list, const std::string& nomorKontainer);
+int hitungSeluruhKontainerAktif(const ListKapal& list);
+ElmKontainer* detachKontainer(ElmKapal* kapal, const std::string& nomorKontainer);
+void clearListKapal(ListKapal& list);
+void tampilkanKapalDanKontainer(const ListKapal& list);
+
+#endif

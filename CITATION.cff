@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use or discuss this educational project, please cite it using the metadata below."
+title: "Sistem Manajemen Bongkar Muat Kontainer Pelabuhan"
+version: 1.0.2
+date-released: 2026-12-11
+type: software
+authors:
+  - family-names: Haluk
+    given-names: "Reinold Efrat Ohena"

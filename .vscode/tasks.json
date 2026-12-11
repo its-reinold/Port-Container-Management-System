@@ -1,0 +1,47 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Port Console",
+      "type": "shell",
+      "command": "./build.sh",
+      "windows": {
+        "command": "${workspaceFolder}\\build.bat"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": ["$gcc"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Run Port Console",
+      "type": "shell",
+      "command": "${workspaceFolder}/build/port_console",
+      "windows": {
+        "command": "${workspaceFolder}\\build\\port_console.exe"
+      },
+      "dependsOn": "Build Port Console",
+      "dependsOrder": "sequence",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run Self Tests",
+      "type": "shell",
+      "command": "./test.sh",
+      "windows": {
+        "command": "${workspaceFolder}\\test.bat"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

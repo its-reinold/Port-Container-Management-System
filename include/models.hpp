@@ -1,0 +1,83 @@
+#ifndef MODELS_HPP
+#define MODELS_HPP
+
+#include <string>
+
+enum class StatusKontainer {
+    TERDAFTAR,
+    DIMUAT,
+    DIBONGKAR
+};
+
+struct InfoKapal {
+    std::string kodeKapal;
+    std::string nama;
+    std::string negaraAsal;
+    int kapasitasTEU;
+    int teuTerpakai;
+    float totalBeratTon;
+};
+
+struct InfoKontainer {
+    std::string nomorKontainer;
+    int ukuranKaki;
+    std::string isiMuatan;
+    float beratTon;
+    std::string pemilik;
+};
+
+struct ElmKontainer {
+    InfoKontainer info;
+    ElmKontainer* next;
+};
+
+struct ElmKapal {
+    InfoKapal info;
+    ElmKapal* next;
+    ElmKontainer* firstKontainer;
+};
+
+struct ListKapal {
+    ElmKapal* first;
+    ElmKapal* last;
+};
+
+struct InfoBST {
+    std::string nomorKontainer;
+    int ukuranKaki;
+    float beratTon;
+    std::string pemilik;
+    StatusKontainer status;
+    std::string kodeKapal;
+};
+
+struct NodeBST {
+    InfoBST info;
+    NodeBST* left;
+    NodeBST* right;
+};
+
+struct ElmPemilik {
+    std::string namaPemilik;
+    int jumlah;
+    ElmPemilik* next;
+};
+
+struct ListPemilik {
+    ElmPemilik* first;
+};
+
+struct ElmNegara {
+    std::string negara;
+    float totalBeratTon;
+    int jumlahKapal;
+    ElmNegara* next;
+};
+
+struct ListNegara {
+    ElmNegara* first;
+};
+
+std::string statusToString(StatusKontainer status);
+
+#endif

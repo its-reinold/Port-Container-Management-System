@@ -1,0 +1,286 @@
+#include "application.hpp"
+#include "bst.hpp"
+#include "input.hpp"
+#include "mll.hpp"
+#include "validation.hpp"
+
+#include <cassert>
+#include <iostream>
+#include <sstream>
+#include <string>
+
+namespace {
+
+class CinRedirect {
+public:
+    explicit CinRedirect(std::istream& replacement)
+        : original_(std::cin.rdbuf(replacement.rdbuf())) {
+        std::cin.clear();
+    }
+
+    ~CinRedirect() {
+        std::cin.rdbuf(original_);
+        std::cin.clear();
+    }
+
+    CinRedirect(const CinRedirect&) = delete;
+    CinRedirect& operator=(const CinRedirect&) = delete;
+
+private:
+    std::streambuf* original_;
+};
+
+InfoBST makeInfo(const std::string& number) {
+    return InfoBST{number, 20, 10.0F, "Pemilik Uji", StatusKontainer::TERDAFTAR, ""};
+}
+
+void testValidation() {
+    const std::string validNumbers[] = {
+        "CSQU3054383", "MSKU1234565", "CMAU1122332", "TGHU7654320",
+        "TCKU4455668", "TEMU9988772", "TLLU2233440"
+    };
+    for (const std::string& value : validNumbers) {
+        std::string normalized;
+        std::string reason;
+        assert(validateContainerNumber(value, normalized, reason));
+        assert(normalized == value);
+    }
+
+    std::string normalized;
+    std::string reason;
+    assert(!validateContainerNumber("MSKU1234564", normalized, reason));
+    assert(!validateContainerNumber("MSKU12345", normalized, reason));
+    assert(!validateContainerNumber("MSKX1234565", normalized, reason));
+    assert(!validateContainerNumber("CCLU7283610", normalized, reason));
+    assert(validateContainerNumber("CCLU7283619", normalized, reason));
+    assert(kebutuhanTEU(20) == 1);
+    assert(kebutuhanTEU(40) == 2);
+    assert(kebutuhanTEU(30) == -1);
+
+    assert(validateShipCode("kpl-001", normalized, reason));
+    assert(normalized == "KPL-001");
+    assert(!validateShipCode("KPL 001", normalized, reason));
+    assert(!validateShipCode("-KPL001", normalized, reason));
+    assert(!validateShipCode("A", normalized, reason));
+}
+
+void testBoundedInput() {
+    std::istringstream source(std::string(300U, 'X') + "\nSAFE\n");
+    std::ostringstream output;
+    std::streambuf* oldOutput = std::cout.rdbuf(output.rdbuf());
+    {
+        CinRedirect redirect(source);
+        std::string value;
+        assert(readRequiredText("Text: ", value, 4U));
+        assert(value == "SAFE");
+    }
+    std::cout.rdbuf(oldOutput);
+    assert(output.str().find("Maksimal 4 karakter") != std::string::npos);
+
+    std::istringstream controlSource(std::string("BAD\x1B[31m\nCLEAN\n"));
+    std::ostringstream controlOutput;
+    oldOutput = std::cout.rdbuf(controlOutput.rdbuf());
+    {
+        CinRedirect redirect(controlSource);
+        std::string value;
+        assert(readRequiredText("Text: ", value, 20U));
+        assert(value == "CLEAN");
+    }
+    std::cout.rdbuf(oldOutput);
+    assert(controlOutput.str().find("karakter kontrol") != std::string::npos);
+}
+
+void testNumericInput() {
+    std::istringstream source("nan\ninf\n-1\n12.5junk\n12.5\n");
+    std::ostringstream output;
+    std::streambuf* oldOutput = std::cout.rdbuf(output.rdbuf());
+    {
+        CinRedirect redirect(source);
+        float value = 0.0F;
+        assert(readPositiveFloat("Berat: ", value, 100.0));
+        assert(value == 12.5F);
+    }
+    std::cout.rdbuf(oldOutput);
+    assert(output.str().find("maksimal 100") != std::string::npos);
+}
+
+void testBST() {
+    NodeBST* root = nullptr;
+    const std::string keys[] = {
+        "MSKU1234565", "CMAU1122332", "TGHU7654320",
+        "TCKU4455668", "TEMU9988772", "TLLU2233440"
+    };
+    for (const std::string& key : keys) {
+        assert(insertNodeBST(root, makeInfo(key)));
+    }
+    assert(!insertNodeBST(root, makeInfo("MSKU1234565")));
+    assert(jumlahNodeBST(root) == 6);
+    assert(findNodeBST(root, "CMAU1122332") != nullptr);
+    assert(findNodeBST(root, "ABCU1234567") == nullptr);
+    assert(validasiUrutanBST(root, nullptr, nullptr));
+    assert(minNodeBST(root) != nullptr);
+    assert(maxNodeBST(root) != nullptr);
+    assert(tinggiPohonBST(root) >= 1);
+
+    assert(deleteNodeBST(root, "MSKU1234565"));
+    assert(!deleteNodeBST(root, "MSKU1234565"));
+    assert(jumlahNodeBST(root) == 5);
+    assert(validasiUrutanBST(root, nullptr, nullptr));
+    assert(deleteNodeBST(root, "CMAU1122332"));
+    assert(deleteNodeBST(root, "TEMU9988772"));
+    assert(deleteNodeBST(root, "TGHU7654320"));
+    assert(jumlahNodeBST(root) == 2);
+    assert(validasiUrutanBST(root, nullptr, nullptr));
+    clearBST(root);
+    assert(root == nullptr);
+    assert(jumlahNodeBST(root) == 0);
+}
+
+void testMLL() {
+    ListKapal list{};
+    createListKapal(list);
+    InfoKapal shipInfo{"KPL-TEST", "Kapal Uji", "Indonesia", 5, 0, 0.0F};
+    ElmKapal* ship = createElmKapal(shipInfo);
+    assert(ship != nullptr);
+    assert(insertLastKapal(list, ship));
+
+    InfoKontainer firstInfo{"MSKU1234565", 20, "A", 10.0F, "Pemilik"};
+    InfoKontainer secondInfo{"CMAU1122332", 40, "B", 20.0F, "Pemilik"};
+    ElmKontainer* first = createElmKontainer(firstInfo);
+    ElmKontainer* second = createElmKontainer(secondInfo);
+    assert(first != nullptr && second != nullptr);
+    assert(insertFirstKontainer(ship, first));
+    assert(insertFirstKontainer(ship, second));
+    assert(ship->firstKontainer == second);
+    assert(hitungKontainerDariKapal(ship) == 2);
+    assert(hitungKapalDariKontainer(list, "MSKU1234565") == 1);
+
+    ElmKontainer* detached = detachKontainer(ship, "CMAU1122332");
+    assert(detached == second);
+    assert(detached->next == nullptr);
+    delete detached;
+    assert(hitungKontainerDariKapal(ship) == 1);
+    clearListKapal(list);
+    assert(list.first == nullptr && list.last == nullptr);
+}
+
+void testUnbalancedDiagnostics() {
+    NodeBST* root = nullptr;
+    assert(insertNodeBST(root, makeInfo("CMAU1122332")));
+    assert(insertNodeBST(root, makeInfo("MSKU1234565")));
+    assert(insertNodeBST(root, makeInfo("TCKU4455668")));
+    assert(tinggiPohonBST(root) == 3);
+    assert(faktorKeseimbangan(root) == -2);
+    assert(jumlahNodeTidakSeimbang(root) == 1);
+    clearBST(root);
+}
+
+void testDemoAndAudit() {
+    Application app;
+    std::ostringstream output;
+    assert(app.loadDemoData(output));
+    assert(app.shipCount() == 3);
+    assert(app.containerCount() == 6);
+    assert(app.runIntegrityAudit(output));
+}
+
+std::string runInputSession(const std::string& input) {
+    std::istringstream source(input);
+    std::ostringstream output;
+    std::streambuf* oldOutput = std::cout.rdbuf(output.rdbuf());
+    {
+        CinRedirect redirect(source);
+        Application app;
+        app.run();
+    }
+    std::cout.rdbuf(oldOutput);
+    return output.str();
+}
+
+std::size_t countOccurrences(const std::string& text, const std::string& value) {
+    std::size_t count = 0U;
+    std::size_t position = 0U;
+    while ((position = text.find(value, position)) != std::string::npos) {
+        ++count;
+        position += value.size();
+    }
+    return count;
+}
+
+void testCapacityAndDuplicateProtection() {
+    const std::string transcript = runInputSession(
+        "2\n"
+        "1\nKPL-LOW\nKapal Kapasitas Rendah\nIndonesia\n1\n"
+        "2\nCMAU1122332\n40\n18.0\nPemilik Uji\n"
+        "3\nKPL-LOW\nCMAU1122332\nMuatan Uji\n"
+        "2\nCMAU1122332\n40\n18.0\nPemilik Uji\n"
+        "14\n"
+        "0\n");
+    assert(transcript.find("Kapasitas kapal tidak mencukupi") != std::string::npos);
+    assert(transcript.find("nomor kontainer sudah ada di BST") != std::string::npos);
+    assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
+}
+
+void testDemoTransactionSequence() {
+    const std::string transcript = runInputSession(
+        "1\n"
+        "8\nKPL-001\nKPL-002\nCMAU1122332\n"
+        "14\n"
+        "4\nKPL-002\nCMAU1122332\n"
+        "14\n"
+        "11\nTGHU7654320\nY\n"
+        "14\n"
+        "12\nKPL-003\nY\n"
+        "14\n"
+        "0\n");
+    assert(transcript.find("Transshipment berhasil") != std::string::npos);
+    assert(transcript.find("Pembongkaran berhasil") != std::string::npos);
+    assert(transcript.find("Kontainer berhasil dihapus permanen") != std::string::npos);
+    assert(transcript.find("Kapal dihapus. Metadata BST dipertahankan") != std::string::npos);
+    const std::string auditMessage = "Audit selesai: tidak ditemukan pelanggaran invariants.";
+    assert(countOccurrences(transcript, auditMessage) == 4U);
+}
+
+void testInteractiveWorkflow() {
+    std::istringstream source(
+        "2\n"
+        "1\nKPL-TEST\nKapal Uji\nIndonesia\n3\n"
+        "2\nCSQU3054383\n20\n12.5\nPemilik Uji\n"
+        "3\nKPL-TEST\nCSQU3054383\nMuatan Uji\n"
+        "14\n"
+        "4\nKPL-TEST\nCSQU3054383\n"
+        "14\n"
+        "0\n");
+    std::ostringstream output;
+    std::streambuf* oldOutput = std::cout.rdbuf(output.rdbuf());
+    {
+        CinRedirect redirect(source);
+        Application app;
+        app.run();
+    }
+    std::cout.rdbuf(oldOutput);
+    const std::string transcript = output.str();
+    assert(transcript.find("Pemuatan berhasil") != std::string::npos);
+    assert(transcript.find("Pembongkaran berhasil") != std::string::npos);
+    const std::string auditMessage = "Audit selesai: tidak ditemukan pelanggaran invariants.";
+    const std::size_t firstAudit = transcript.find(auditMessage);
+    assert(firstAudit != std::string::npos);
+    assert(transcript.find(auditMessage, firstAudit + auditMessage.size()) != std::string::npos);
+}
+
+}
+
+int main() {
+    testValidation();
+    testBoundedInput();
+    testNumericInput();
+    testBST();
+    testMLL();
+    testUnbalancedDiagnostics();
+    testDemoAndAudit();
+    testInteractiveWorkflow();
+    testCapacityAndDuplicateProtection();
+    testDemoTransactionSequence();
+    std::cout << "ALL SELF-TESTS PASSED\n";
+    return 0;
+}

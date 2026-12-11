@@ -1,0 +1,26 @@
+{
+  "configurations": [
+    {
+      "name": "Windows-GCC",
+      "includePath": ["${workspaceFolder}/include", "${workspaceFolder}/src"],
+      "defines": ["_DEBUG"],
+      "cppStandard": "c++17",
+      "intelliSenseMode": "windows-gcc-x64"
+    },
+    {
+      "name": "Linux-GCC",
+      "includePath": ["${workspaceFolder}/include", "${workspaceFolder}/src"],
+      "defines": ["_DEBUG"],
+      "cppStandard": "c++17",
+      "intelliSenseMode": "linux-gcc-x64"
+    },
+    {
+      "name": "macOS-Clang",
+      "includePath": ["${workspaceFolder}/include", "${workspaceFolder}/src"],
+      "defines": ["_DEBUG"],
+      "cppStandard": "c++17",
+      "intelliSenseMode": "macos-clang-arm64"
+    }
+  ],
+  "version": 4
+}
