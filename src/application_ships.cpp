@@ -92,30 +92,10 @@ void Application::deleteShip(bool& running) {
                 target->info.teuTerpakai = 0;
                 target->info.totalBeratTon = 0.0;
 
-                ElmKapal* previous = nullptr;
-                ElmKapal* current = daftarKapal_.first;
-                bool found = false;
-                while (current != nullptr && !found) {
-                    if (current == target) {
-                        found = true;
-                    } else {
-                        previous = current;
-                        current = current->next;
-                    }
-                }
-                if (found) {
-                    if (previous == nullptr) {
-                        daftarKapal_.first = target->next;
-                    } else {
-                        previous->next = target->next;
-                    }
-                    if (daftarKapal_.last == target) {
-                        daftarKapal_.last = previous;
-                    }
-                    delete target;
-                    std::cout << "Kapal dihapus. Metadata BST dipertahankan dengan status DIBONGKAR.\n";
+                if (deleteKapal(daftarKapal_, code)) {
+                    std::cout << "Kapal dihapus. Metadata BST dipertahankan dengan status DIBONGKAR.\\n";
                 } else {
-                    std::cout << "Parent tidak ditemukan saat unlink. Audit struktur disarankan.\n";
+                    std::cout << "Kapal tidak dapat dihapus dari MLL. Periksa apakah Parent masih memiliki Child.\\n";
                 }
             }
         } else {
