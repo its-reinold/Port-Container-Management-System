@@ -5,7 +5,6 @@
 #include "validation.hpp"
 
 #include <cmath>
-#include <cctype>
 #include <cstddef>
 #include <iostream>
 #include <new>
@@ -30,11 +29,16 @@ inline bool sameContainerData(const InfoKontainer& child, const InfoBST& registr
            child.pemilik == registry.pemilik;
 }
 
+inline bool isAsciiWhitespace(unsigned char character) {
+    return character == ' ' || character == '\\t' || character == '\\n' ||
+           character == '\\r' || character == '\\f' || character == '\\v';
+}
+
 inline std::string normalizeDisplayText(const std::string& value) {
     std::string result;
     bool pendingSpace = false;
     for (unsigned char character : value) {
-        if (std::isspace(character) != 0) {
+        if (isAsciiWhitespace(character)) {
             pendingSpace = !result.empty();
         } else {
             if (pendingSpace) {
