@@ -1,0 +1,103 @@
+#include "application.hpp"
+#include "application_internal.hpp"
+
+#include "bst.hpp"
+#include "input.hpp"
+#include "mll.hpp"
+#include "validation.hpp"
+
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <new>
+#include <ostream>
+#include <string>
+
+using namespace app_detail;
+
+void Application::transshipment(bool& running) {
+    std::string sourceCode;
+    std::string destinationCode;
+    std::string rawNumber;
+    if (!readRequiredText("Kode kapal asal: ", sourceCode, 24U) ||
+        !readRequiredText("Kode kapal tujuan: ", destinationCode, 24U) ||
+        !readRequiredText("Nomor kontainer: ", rawNumber, 32U)) {
+        running = false;
+    } else {
+        sourceCode = toUpperAscii(sourceCode);
+        destinationCode = toUpperAscii(destinationCode);
+        std::string number;
+        std::string reason;
+        if (!validateContainerNumber(rawNumber, number, reason)) {
+            std::cout << "Transshipment ditolak: " << reason << "\n";
+        } else if (sourceCode == destinationCode) {
+            std::cout << "Transshipment ditolak: kapal asal dan tujuan harus berbeda.\n";
+        } else {
+            ElmKapal* source = findKapal(daftarKapal_, sourceCode);
+            ElmKapal* destination = findKapal(daftarKapal_, destinationCode);
+            NodeBST* record = findNodeBST(rootBST_, number);
+            bool valid = true;
+            std::string message;
+            if (source == nullptr || destination == nullptr || record == nullptr) {
+                valid = false;
+                message = "Kapal asal/tujuan atau kontainer tidak ditemukan.";
+            } else if (record->info.status != StatusKontainer::DIMUAT || record->info.kodeKapal != sourceCode) {
+                valid = false;
+                message = "Kontainer tidak tercatat DIMUAT pada kapal asal.";
+            } else if (findKontainer(source, number) == nullptr || hitungKapalDariKontainer(daftarKapal_, number) != 1 ||
+                       !sameContainerData(findKontainer(source, number)->info, record->info)) {
+                valid = false;
+                message = "Relasi MLL atau metadata Child/BST tidak konsisten; transaksi dibatalkan.";
+            } else {
+                const int required = kebutuhanTEU(record->info.ukuranKaki);
+                const ElmKontainer* movingChild = findKontainer(source, number);
+                if (required < 1 || source->info.teuTerpakai < required ||
+                    !std::isfinite(source->info.totalBeratTon) ||
+                    source->info.totalBeratTon + 0.0001F < record->info.beratTon) {
+                    valid = false;
+                    message = "Agregat kapal asal tidak konsisten; transshipment dibatalkan.";
+                } else if (destination->info.teuTerpakai < 0 || destination->info.kapasitasTEU <= 0 ||
+                           destination->info.teuTerpakai > destination->info.kapasitasTEU ||
+                           destination->info.teuTerpakai > destination->info.kapasitasTEU - required) {
+                    valid = false;
+                    message = "Kapasitas kapal tujuan tidak mencukupi.";
+                } else if (!std::isfinite(destination->info.totalBeratTon) ||
+                           destination->info.totalBeratTon < 0.0F || movingChild == nullptr ||
+                           static_cast<double>(destination->info.totalBeratTon) + movingChild->info.beratTon >
+                               static_cast<double>(std::numeric_limits<float>::max())) {
+                    valid = false;
+                    message = "Agregat berat kapal tujuan tidak valid; transshipment dibatalkan.";
+                }
+            }
+
+            if (valid) {
+                ElmKontainer* moved = detachKontainer(source, number);
+                if (moved == nullptr) {
+                    valid = false;
+                    message = "Pelepasan dari kapal asal gagal; data tidak diubah.";
+                } else {
+                    const int required = kebutuhanTEU(moved->info.ukuranKaki);
+                    source->info.teuTerpakai -= required;
+                    source->info.totalBeratTon -= moved->info.beratTon;
+                    if (std::fabs(source->info.totalBeratTon) < 0.0001) {
+                        source->info.totalBeratTon = 0.0;
+                    }
+                    if (insertFirstKontainer(destination, moved)) {
+                        destination->info.teuTerpakai += required;
+                        destination->info.totalBeratTon += moved->info.beratTon;
+                        record->info.kodeKapal = destinationCode;
+                        message = "Transshipment berhasil. Status tetap DIMUAT; Child berpindah ke kapal tujuan.";
+                    } else {
+                        insertFirstKontainer(source, moved);
+                        source->info.teuTerpakai += required;
+                        source->info.totalBeratTon += moved->info.beratTon;
+                        valid = false;
+                        message = "Insert pada kapal tujuan gagal; Child dikembalikan ke kapal asal.";
+                    }
+                }
+            }
+            std::cout << message << "\n";
+        }
+    }
+}

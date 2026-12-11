@@ -1,0 +1,68 @@
+# 03 — Rancangan dan hasil pengujian
+
+## A. Self-test otomatis
+
+Jalankan:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Self-test yang disediakan memeriksa:
+
+- Nomor demo laporan lolos format dan check digit.
+- Nomor dengan panjang, kategori, atau check digit yang salah ditolak.
+- Contoh `CCLU7283610` dari halaman Tracktainer ditolak oleh validator karena
+  check digit tidak cocok; `CCLU7283619` dipakai hanya untuk uji aritmetika.
+- Konversi 20 kaki → 1 TEU dan 40 kaki → 2 TEU.
+- Insert, penolakan duplikasi, search, delete, height/count dan urutan BST.
+- Insert Parent, insert Child, detach Child dan cleanup MLL.
+- Load data demo dan audit konsistensi awal.
+
+## B. Skenario uji manual dari menu
+
+| ID | Langkah | Hasil yang diharapkan |
+|---|---|---|
+| M-01 | Startup → pilih demo → menu 6 | Tampil 3 kapal dan 6 Child aktif. |
+| M-02 | Menu 14 | Audit menunjukkan seluruh invariants OK. |
+| M-03 | Menu 5 → `MSKU1234565` | Status `DIMUAT`, kapal `KPL-001`, relasi MLL OK. |
+| M-04 | Menu 3 → `KPL-001`, `MSKU1234565` | Ditolak karena sudah DIMUAT; data tidak berubah. |
+| M-05 | Menu 4 → `KPL-001`, `MSKU1234565` | Child dilepas, TEU turun 1, berat turun 12.5 ton, BST tetap `DIBONGKAR`. |
+| M-06 | Menu 5 → `MSKU1234565` | Status `DIBONGKAR`, kapal terakhir `KPL-001`. |
+| M-07 | Menu 8 → `KPL-001` ke `KPL-002` untuk `CMAU1122332` | Kapal tujuan menerima 2 TEU; status tetap `DIMUAT`; audit tetap OK. |
+| M-08 | Menu 8 dengan kapal tujuan berkapasitas kurang | Ditolak tanpa perubahan pointer/agregat. |
+| M-09 | Menu 7 | Semua kapal/pemilik yang seri maksimum ditampilkan. |
+| M-10 | Menu 9 | Berat aktif direkap menurut negara asal kapal. |
+| M-11 | Menu 10 → diagram BST | Tree, tinggi, balance factor, dan peringatan imbalance tampil. |
+| M-12 | Menu 11 untuk kontainer aktif, lalu konfirmasi | Child dilepas, agregat turun, node BST terhapus permanen. |
+| M-13 | Menu 12 untuk kapal ber-Child | Child menjadi `DIBONGKAR`, Parent dihapus, BST dipertahankan. |
+| M-14 | Menu 14 setelah transaksi | Tidak ada mismatch MLL–BST maupun agregat. |
+| M-15 | Masukkan ukuran selain 20/40 | Ditolak. |
+| M-16 | Masukkan nomor dengan check digit salah | Registrasi/pencarian ditolak sebelum mutasi struktur. |
+
+## C. Smoke test yang dijalankan saat pembuatan
+
+Skenario terminal otomatis yang dieksekusi:
+
+1. Startup dengan data demo.
+2. Jalankan audit awal.
+3. Lacak `MSKU1234565` dan verifikasi relasi MLL.
+4. Pindahkan `CMAU1122332` dari `KPL-001` ke `KPL-002`.
+5. Jalankan audit ulang.
+6. Tampilkan seluruh Parent/Child.
+7. Tampilkan dua laporan wajib.
+8. Tampilkan menu analisis BST.
+9. Keluar dan bersihkan memori.
+
+Hasil smoke test: data demo berhasil dimuat, audit awal dan akhir lolos,
+tracking relasi MLL berhasil, transshipment berhasil, dua laporan dapat
+ditampilkan, dan program keluar melalui cleanup.
+
+## D. Catatan untuk bukti Tahap 2
+
+Untuk bukti pengujian laporan, jalankan setiap ID manual, screenshot input,
+output dan hasil audit, lalu masukkan ke tabel hasil uji aktual. Jangan mengubah
+kolom hasil yang diharapkan menjadi hasil aktual sebelum skenario benar-benar
+dijalankan di komputer sendiri.
