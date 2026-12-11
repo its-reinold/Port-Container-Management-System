@@ -59,7 +59,7 @@ Batas ini adalah guard teknis proyek, bukan ketentuan standar pelabuhan:
 - Maksimal 500 Parent kapal dan 500 node registri kontainer. Batas tersebut juga mengendalikan kedalaman rekursi BST pada kasus input terurut.
 - Kode kapal 3–20 karakter, huruf A–Z, digit, dan tanda hubung; karakter pertama huruf.
 - Panjang input dibatasi; karakter kontrol terminal ASCII ditolak.
-- Berat satu kontainer harus finite, positif, dan tidak lebih dari 1.000.000 ton.
+- Berat kontainer dan agregat berat kapal menggunakan `double` dari input hingga penyimpanan MLL/BST dan laporan. Berat satu kontainer harus finite, positif, dan maksimal 30,0 ton sebagai batas simulasi edukatif (bukan batas legal/operasional pelabuhan).
 - Ukuran harus tepat 20 atau 40 kaki.
 - Kapasitas kapal harus positif.
 

@@ -54,7 +54,7 @@ void Application::transshipment(bool& running) {
                 const ElmKontainer* movingChild = findKontainer(source, number);
                 if (required < 1 || source->info.teuTerpakai < required ||
                     !std::isfinite(source->info.totalBeratTon) ||
-                    source->info.totalBeratTon + 0.0001F < record->info.beratTon) {
+                    source->info.totalBeratTon + 0.0001 < record->info.beratTon) {
                     valid = false;
                     message = "Agregat kapal asal tidak konsisten; transshipment dibatalkan.";
                 } else if (destination->info.teuTerpakai < 0 || destination->info.kapasitasTEU <= 0 ||
@@ -63,9 +63,9 @@ void Application::transshipment(bool& running) {
                     valid = false;
                     message = "Kapasitas kapal tujuan tidak mencukupi.";
                 } else if (!std::isfinite(destination->info.totalBeratTon) ||
-                           destination->info.totalBeratTon < 0.0F || movingChild == nullptr ||
+                           destination->info.totalBeratTon < 0.0 || movingChild == nullptr ||
                            static_cast<double>(destination->info.totalBeratTon) + movingChild->info.beratTon >
-                               static_cast<double>(std::numeric_limits<float>::max())) {
+                               static_cast<double>(std::numeric_limits<double>::max())) {
                     valid = false;
                     message = "Agregat berat kapal tujuan tidak valid; transshipment dibatalkan.";
                 }

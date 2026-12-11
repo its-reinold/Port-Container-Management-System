@@ -135,7 +135,7 @@ Batas berikut adalah guard teknis aplikasi edukatif, bukan batas kapasitas pelab
 - Kode kapal 3–20 karakter; hanya huruf A–Z, angka, dan tanda hubung; diawali huruf.
 - Nama kapal dan negara asal maksimal 80 karakter; nama pemilik maksimal 100 karakter.
 - Isi muatan maksimal 120 karakter.
-- Berat satu kontainer lebih besar dari 0 dan maksimal 1.000.000 ton.
+- Berat satu kontainer disimpan sebagai `double`, harus finite dan lebih besar dari 0, dengan batas simulasi maksimal 30,0 ton per kontainer.
 - Input dibaca dengan panjang terbatas; karakter kontrol terminal ASCII ditolak.
 - Kapasitas TEU kapal harus positif; ukuran kontainer hanya 20 atau 40 kaki.
 
@@ -209,7 +209,7 @@ AddressSanitizer dan UndefinedBehaviorSanitizer pada GCC/Clang yang mendukung:
 ./sanitizer.sh
 ```
 
-Self-test mencakup validasi input dan check digit, batas input, karakter kontrol, validasi kode kapal, operasi MLL/BST, pemuatan/pembongkaran, penolakan kapasitas, duplikasi, transshipment, penghapusan permanen, auto-unload, dan audit konsistensi.
+Self-test mencakup validasi input dan check digit, batas input, penolakan berat di atas 30,0 ton, presisi agregat desimal `double` saat muat/bongkar, karakter kontrol, validasi kode kapal, operasi MLL/BST, penolakan kapasitas, duplikasi, transshipment, penghapusan permanen, auto-unload, dan audit konsistensi.
 
 ## Keamanan dan batas penggunaan
 

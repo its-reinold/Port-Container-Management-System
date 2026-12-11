@@ -34,7 +34,7 @@ private:
 };
 
 InfoBST makeInfo(const std::string& number) {
-    return InfoBST{number, 20, 10.0F, "Pemilik Uji", StatusKontainer::TERDAFTAR, ""};
+    return InfoBST{number, 20, 10.0, "Pemilik Uji", StatusKontainer::TERDAFTAR, ""};
 }
 
 void testValidation() {
@@ -94,17 +94,17 @@ void testBoundedInput() {
 }
 
 void testNumericInput() {
-    std::istringstream source("nan\ninf\n-1\n12.5junk\n12.5\n");
+    std::istringstream source("nan\ninf\n-1\n12.5junk\n999999.9\n30.0001\n30.0\n");
     std::ostringstream output;
     std::streambuf* oldOutput = std::cout.rdbuf(output.rdbuf());
     {
         CinRedirect redirect(source);
-        float value = 0.0F;
-        assert(readPositiveFloat("Berat: ", value, 100.0));
-        assert(value == 12.5F);
+        double value = 0.0;
+        assert(readPositiveDouble("Berat: ", value, 30.0));
+        assert(value == 30.0);
     }
     std::cout.rdbuf(oldOutput);
-    assert(output.str().find("maksimal 100") != std::string::npos);
+    assert(output.str().find("maksimal 30") != std::string::npos);
 }
 
 void testBST() {
@@ -142,13 +142,13 @@ void testBST() {
 void testMLL() {
     ListKapal list{};
     createListKapal(list);
-    InfoKapal shipInfo{"KPL-TEST", "Kapal Uji", "Indonesia", 5, 0, 0.0F};
+    InfoKapal shipInfo{"KPL-TEST", "Kapal Uji", "Indonesia", 5, 0, 0.0};
     ElmKapal* ship = createElmKapal(shipInfo);
     assert(ship != nullptr);
     assert(insertLastKapal(list, ship));
 
-    InfoKontainer firstInfo{"MSKU1234565", 20, "A", 10.0F, "Pemilik"};
-    InfoKontainer secondInfo{"CMAU1122332", 40, "B", 20.0F, "Pemilik"};
+    InfoKontainer firstInfo{"MSKU1234565", 20, "A", 10.0, "Pemilik"};
+    InfoKontainer secondInfo{"CMAU1122332", 40, "B", 20.0, "Pemilik"};
     ElmKontainer* first = createElmKontainer(firstInfo);
     ElmKontainer* second = createElmKontainer(secondInfo);
     assert(first != nullptr && second != nullptr);
@@ -269,6 +269,31 @@ void testInteractiveWorkflow() {
     const std::size_t firstAudit = transcript.find(auditMessage);
     assert(firstAudit != std::string::npos);
     assert(transcript.find(auditMessage, firstAudit + auditMessage.size()) != std::string::npos);
+
+}
+
+void testWeightPrecisionRegression() {
+    const std::string transcript = runInputSession(
+        "2\n"
+        "1\nKPL-PRECISION\nKapal Presisi\nIndonesia\n4\n"
+        "2\nCSQU3054383\n20\n0.1\nPemilik Uji\n"
+        "2\nMSKU1234565\n20\n0.2\nPemilik Uji\n"
+        "3\nKPL-PRECISION\nCSQU3054383\nMuatan A\n"
+        "3\nKPL-PRECISION\nMSKU1234565\nMuatan B\n"
+        "14\n"
+        "6\n"
+        "4\nKPL-PRECISION\nCSQU3054383\n"
+        "14\n"
+        "6\n"
+        "13\n"
+        "0\n");
+
+    assert(transcript.find("Pemuatan berhasil") != std::string::npos);
+    assert(transcript.find("| Berat aktif: 0.30 ton") != std::string::npos);
+    assert(transcript.find("Pembongkaran berhasil") != std::string::npos);
+    assert(transcript.find("| Berat aktif: 0.20 ton") != std::string::npos);
+    const std::string auditMessage = "Audit selesai: tidak ditemukan pelanggaran invariants.";
+    assert(countOccurrences(transcript, auditMessage) == 2U);
 }
 
 }
@@ -284,6 +309,7 @@ int main() {
     testInteractiveWorkflow();
     testCapacityAndDuplicateProtection();
     testDemoTransactionSequence();
+    testWeightPrecisionRegression();
     std::cout << "ALL SELF-TESTS PASSED\n";
     return 0;
 }

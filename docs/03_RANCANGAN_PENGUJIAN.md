@@ -19,6 +19,8 @@ Self-test yang disediakan memeriksa:
 - Konversi 20 kaki → 1 TEU dan 40 kaki → 2 TEU.
 - Insert, penolakan duplikasi, search, delete, height/count dan urutan BST.
 - Insert Parent, insert Child, detach Child dan cleanup MLL.
+- Input berat `nan`, `inf`, negatif, trailing text, dan nilai di atas 30,0 ton ditolak; nilai tepat 30,0 ton diterima.
+- Akumulasi `0.1 + 0.2` ditampilkan sebagai 0.30 ton; setelah membongkar 0.1 ton, agregat yang tersisa ditampilkan sebagai 0.20 ton dan audit tetap lolos.
 - Load data demo dan audit konsistensi awal.
 
 ## B. Skenario uji manual dari menu
@@ -41,6 +43,8 @@ Self-test yang disediakan memeriksa:
 | M-14 | Menu 14 setelah transaksi | Tidak ada mismatch MLL–BST maupun agregat. |
 | M-15 | Masukkan ukuran selain 20/40 | Ditolak. |
 | M-16 | Masukkan nomor dengan check digit salah | Registrasi/pencarian ditolak sebelum mutasi struktur. |
+| M-17 | Masukkan berat `30.1` atau `999999.9` ton | Ditolak; batas simulasi adalah 30,0 ton per kontainer. |
+| M-18 | Muat kontainer 0.1 dan 0.2 ton, audit, lalu bongkar 0.1 ton | Agregat tampil 0.30 ton lalu 0.20 ton; audit tetap OK. |
 
 ## C. Smoke test yang dijalankan saat pembuatan
 

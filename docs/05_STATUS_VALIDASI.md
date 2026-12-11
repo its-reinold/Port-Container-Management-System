@@ -25,7 +25,7 @@
 | Kode kapal valid dan tidak valid | Lulus |
 | Input teks terlalu panjang | Ditolak dan sisa baris dibuang |
 | Input berisi karakter kontrol terminal | Ditolak |
-| Input float non-finite, negatif, atau memiliki trailing text | Ditolak |
+| Input double non-finite, negatif, memiliki trailing text, atau melebihi 30,0 ton | Ditolak |
 | Insert/search/duplicate/delete BST | Lulus |
 | Diagnostik pohon miring | Lulus |
 | Insert/detach/cleanup MLL | Lulus |
@@ -53,3 +53,10 @@ Build dan pengujian lokal di atas dijalankan pada Linux dengan GCC 14.2.0 serta 
 Workflow CI dan CodeQL baru akan menghasilkan hasil setelah project diunggah ke repository GitHub dan Actions berjalan. Jangan mengklaim badge CI/CodeQL aktif sebelum hasil tersebut benar-benar muncul.
 
 Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, bukan bukti bahwa semua kombinasi input bebas dari bug atau kerentanan. Jalankan ulang test pada komputer sendiri sebelum demo atau pengumpulan.
+
+## Perubahan presisi berat
+
+- Seluruh field berat pada model kapal, kontainer, registri BST, dan rekap negara menggunakan `double`.
+- Input berat dipertahankan sebagai `double` tanpa narrowing cast ke `float`.
+- Batas simulasi per kontainer ditetapkan 30,0 ton; nilai di atasnya ditolak saat input.
+- Regresi presisi desimal menguji agregat 0.1 + 0.2 = 0.30 ton dan sisa 0.20 ton setelah pembongkaran 0.1 ton. Status hasil build/CI untuk perubahan ini dicatat setelah workflow branch selesai.
