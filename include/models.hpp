@@ -15,14 +15,14 @@ struct InfoKapal {
     std::string negaraAsal;
     int kapasitasTEU;
     int teuTerpakai;
-    float totalBeratTon;
+    double totalBeratTon;
 };
 
 struct InfoKontainer {
     std::string nomorKontainer;
     int ukuranKaki;
     std::string isiMuatan;
-    float beratTon;
+    double beratTon;
     std::string pemilik;
 };
 
@@ -45,7 +45,7 @@ struct ListKapal {
 struct InfoBST {
     std::string nomorKontainer;
     int ukuranKaki;
-    float beratTon;
+    double beratTon;
     std::string pemilik;
     StatusKontainer status;
     std::string kodeKapal;
@@ -69,7 +69,7 @@ struct ListPemilik {
 
 struct ElmNegara {
     std::string negara;
-    float totalBeratTon;
+    double totalBeratTon;
     int jumlahKapal;
     ElmNegara* next;
 };

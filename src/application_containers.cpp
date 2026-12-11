@@ -20,10 +20,10 @@ void Application::registerContainer(bool& running) {
     std::string rawNumber;
     std::string owner;
     int size = 0;
-    float weight = 0.0F;
+    double weight = 0.0;
     if (!readRequiredText("Nomor kontainer 11 karakter: ", rawNumber, 32U) ||
         !readIntInRange("Ukuran kontainer [20/40]: ", 20, 40, size) ||
-        !readPositiveFloat("Berat kontainer (ton, gunakan titik desimal): ", weight,
+        !readPositiveDouble("Berat kontainer (ton, gunakan titik desimal): ", weight,
                            MAX_CONTAINER_WEIGHT_TON) ||
         !readRequiredText("Nama pemilik: ", owner, 100U)) {
         running = false;
@@ -80,7 +80,7 @@ bool Application::loadContainerInternal(const std::string& shipCode,
                record->info.beratTon > MAX_CONTAINER_WEIGHT_TON) {
         valid = false;
         message = "Metadata berat kontainer tidak valid.";
-    } else if (!std::isfinite(ship->info.totalBeratTon) || ship->info.totalBeratTon < 0.0F) {
+    } else if (!std::isfinite(ship->info.totalBeratTon) || ship->info.totalBeratTon < 0.0) {
         valid = false;
         message = "Agregat berat kapal tidak valid; transaksi dibatalkan.";
     }
@@ -105,7 +105,7 @@ bool Application::loadContainerInternal(const std::string& shipCode,
                   std::to_string(ship->info.kapasitasTEU - ship->info.teuTerpakai) + ".";
     }
     if (valid && static_cast<double>(ship->info.totalBeratTon) + record->info.beratTon >
-                     static_cast<double>(std::numeric_limits<float>::max())) {
+                     static_cast<double>(std::numeric_limits<double>::max())) {
         valid = false;
         message = "Penambahan berat berisiko melampaui rentang numerik.";
     }
@@ -184,8 +184,10 @@ bool Application::unloadContainerInternal(const std::string& shipCode,
             message = "Relasi Child tidak unik atau metadata Child/BST tidak cocok. Data tidak diubah.";
         } else if (kebutuhanTEU(child->info.ukuranKaki) < 1 ||
                    ship->info.teuTerpakai < kebutuhanTEU(child->info.ukuranKaki) ||
+                   !isPositiveFinite(child->info.beratTon) ||
+                   child->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
                    !std::isfinite(ship->info.totalBeratTon) ||
-                   ship->info.totalBeratTon + 0.0001F < child->info.beratTon) {
+                   ship->info.totalBeratTon + 0.0001 < child->info.beratTon) {
             valid = false;
             message = "Agregat TEU/berat kapal tidak cukup untuk pembongkaran; audit diperlukan.";
         } else {
@@ -323,8 +325,10 @@ void Application::permanentDeleteContainer(bool& running) {
                         std::cout << "Dibatalkan: relasi MLL dan metadata BST tidak cocok.\n";
                     } else if (kebutuhanTEU(activeChild->info.ukuranKaki) < 1 ||
                                ownerShip->info.teuTerpakai < kebutuhanTEU(activeChild->info.ukuranKaki) ||
+                               !isPositiveFinite(activeChild->info.beratTon) ||
+                               activeChild->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
                                !std::isfinite(ownerShip->info.totalBeratTon) ||
-                               ownerShip->info.totalBeratTon + 0.0001F < activeChild->info.beratTon) {
+                               ownerShip->info.totalBeratTon + 0.0001 < activeChild->info.beratTon) {
                         ready = false;
                         std::cout << "Dibatalkan: agregat kapal tidak konsisten; audit diperlukan.\n";
                     }

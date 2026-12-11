@@ -14,7 +14,7 @@ namespace app_detail {
 
 inline constexpr int MAX_SHIP_RECORDS = 500;
 inline constexpr int MAX_CONTAINER_RECORDS = 500;
-inline constexpr double MAX_CONTAINER_WEIGHT_TON = 1000000.0;
+inline constexpr double MAX_CONTAINER_WEIGHT_TON = 30.0;
 inline constexpr std::size_t MAX_CARGO_LENGTH = 120U;
 
 inline void printLine() {
@@ -68,7 +68,7 @@ inline void clearListPemilik(ListPemilik& list) {
     }
 }
 
-inline bool tambahAtauAkumulasiNegara(ListNegara& list, const std::string& country, float weight) {
+inline bool tambahAtauAkumulasiNegara(ListNegara& list, const std::string& country, double weight) {
     ElmNegara* current = list.first;
     while (current != nullptr) {
         if (current->negara == country) {

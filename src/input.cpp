@@ -113,7 +113,7 @@ bool readIntInRange(const std::string& prompt, int minimum, int maximum, int& ou
     return valid;
 }
 
-bool readPositiveFloat(const std::string& prompt, float& output, double maximum) {
+bool readPositiveDouble(const std::string& prompt, double& output, double maximum) {
     bool valid = false;
     bool inputClosed = false;
     while (!valid && !inputClosed) {
@@ -129,7 +129,7 @@ bool readPositiveFloat(const std::string& prompt, float& output, double maximum)
             char extra = '\0';
             if ((stream >> value) && !(stream >> extra) && std::isfinite(value) &&
                 value > 0.0 && value <= maximum) {
-                output = static_cast<float>(value);
+                output = value;
                 valid = true;
             } else {
                 std::cout << "Masukkan angka desimal lebih besar dari 0 dan maksimal "
