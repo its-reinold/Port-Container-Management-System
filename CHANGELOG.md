@@ -9,6 +9,12 @@ All notable project changes are documented here.
 - Add regression tests for decimal weight accumulation, unload precision, and over-limit weight rejection.
 - Preserve small positive residual weight during unload, permanent deletion, and transshipment; tighten scale-aware aggregate audit tolerance and test 500 decimal-weight containers.
 - Route macOS CI to the explicit `macos-15-intel` hosted runner to avoid relying on the capacity-constrained ARM64 `macos-latest` pool.
+- Normalize owner and country grouping keys for ASCII case and repeated whitespace while preserving the first clean display label.
+- Add the MLL `deleteKapal` primitive; it removes only empty Parent nodes and keeps list endpoints consistent.
+- Validate container size before requesting weight and owner; unsupported sizes are rejected immediately.
+- Separate menu 5 local registry tracking from menu 15, which now displays only the external Tracktainer/COSCO reference.
+- Show an explicit no-active-cargo message in the ship-weight report.
+- Add regression tests for Parent deletion, report grouping, menu separation, and early size validation.
 
 ## 1.0.2 — 2026-12-11
 
