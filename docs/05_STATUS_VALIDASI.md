@@ -34,7 +34,7 @@
 | Kapasitas tidak cukup dan registrasi duplikat | Ditolak; audit tetap lulus |
 | Transshipment → bongkar → delete kontainer → delete kapal | Lulus; audit setelah transaksi lolos |
 
-## Validasi pascarefactor modul aplikasi (11 Desember 2026)
+## Validasi pascarefactor modul aplikasi
 
 | Pemeriksaan | Hasil |
 |---|---|
@@ -48,9 +48,9 @@ Pemisahan modul hanya memindahkan implementasi metode ke file yang lebih spesifi
 
 ## Batas verifikasi
 
-Build dan pengujian lokal di atas dijalankan pada Linux dengan GCC 14.2.0 serta Clang 17.0.0. Konfigurasi Windows/MinGW/MSVC dan macOS/Clang disertakan pada workflow GitHub Actions, tetapi belum dijalankan pada mesin Windows atau macOS. Workflow tersebut baru menghasilkan bukti lintas-OS setelah diunggah dan dieksekusi oleh GitHub.
+Build dan pengujian lokal yang tercantum di atas merupakan hasil pada lingkungan Linux dengan GCC 14.2.0 serta Clang 17.0.0. Hasil build Windows dan macOS harus dibaca dari job GitHub Actions, bukan disimpulkan dari build Linux.
 
-Workflow CI dan CodeQL baru akan menghasilkan hasil setelah project diunggah ke repository GitHub dan Actions berjalan. Jangan mengklaim badge CI/CodeQL aktif sebelum hasil tersebut benar-benar muncul.
+Workflow GitHub Actions CI dan CodeQL sudah dikonfigurasi untuk berjalan pada push/pull request. Status workflow bersifat spesifik terhadap commit: keberhasilan pada commit lama tidak otomatis memvalidasi perubahan pada commit atau branch baru. Sebelum menyatakan perubahan lulus, periksa seluruh job pada run yang menguji commit tersebut. Workflow yang berhasil juga bukan bukti bahwa semua kemungkinan bug atau kerentanan telah ditemukan.
 
 Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, bukan bukti bahwa semua kombinasi input bebas dari bug atau kerentanan. Jalankan ulang test pada komputer sendiri sebelum demo atau pengumpulan.
 
@@ -66,4 +66,5 @@ Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, buka
 - Toleransi audit agregat disesuaikan dengan skala nilai `double`, bukan toleransi absolut `0.0001` yang dapat menutupi selisih kecil.
 - Pembongkaran, penghapusan permanen, dan transshipment hanya menormalkan residu negatif kecil akibat pembulatan; residu positif kecil tetap disimpan.
 - Regression tests mencakup sisa 0.00003 ton pada tiga jalur transaksi, input positif `1e-50`, dan akumulasi 500 kontainer × 0.1 ton.
+- Self-test tambahan memeriksa pengelompokan pemilik/negara yang mengabaikan kapitalisasi ASCII dan spasi berlebih, urutan validasi ukuran kontainer, primitif penghapusan Parent, dan pemisahan menu referensi eksternal.
 - Hasil CI untuk perubahan ini akan dicatat setelah workflow branch selesai.
