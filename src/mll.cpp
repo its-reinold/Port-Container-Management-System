@@ -168,6 +168,36 @@ ElmKontainer* detachKontainer(ElmKapal* kapal, const std::string& nomorKontainer
     return detached;
 }
 
+bool deleteKapal(ListKapal& list, const std::string& kodeKapal) {
+    ElmKapal* previous = nullptr;
+    ElmKapal* current = list.first;
+    while (current != nullptr && current->info.kodeKapal != kodeKapal) {
+        previous = current;
+        current = current->next;
+    }
+
+    // The MLL primitive never discards Child nodes implicitly.
+    if (current == nullptr || current->firstKontainer != nullptr) {
+        return false;
+    }
+
+    if (previous == nullptr) {
+        list.first = current->next;
+    } else {
+        previous->next = current->next;
+    }
+
+    if (list.last == current) {
+        list.last = previous;
+    }
+
+    delete current;
+    if (list.first == nullptr) {
+        list.last = nullptr;
+    }
+    return true;
+}
+
 void clearListKapal(ListKapal& list) {
     ElmKapal* ship = list.first;
     while (ship != nullptr) {
