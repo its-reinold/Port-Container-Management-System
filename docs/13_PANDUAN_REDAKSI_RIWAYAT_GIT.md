@@ -82,15 +82,32 @@ its-reinold <179746452+its-reinold@users.noreply.github.com> Reinold <OLD-PRIVAT
 
 Baris pertama menormalkan nama author/committer lama yang sudah memakai GitHub noreply. Baris kedua mengganti nama dan alamat lama yang memakai email pribadi. Jika ditemukan variasi nama author atau committer lain, tambahkan satu baris mapping untuk setiap pasangan identitas yang perlu diubah. Simpan file mailmap di luar folder repository dan jangan pernah commit atau push file tersebut.
 
-## 6. Jalankan rewrite pada mirror
+## 6. Siapkan redaksi isi file historis dan jalankan rewrite
 
-Dari folder mirror:
+`mailmap` hanya mengubah metadata author/committer. Ia tidak menghapus nama/email yang pernah tersimpan sebagai teks di file pada commit lama. Karena metadata sitasi versi terdahulu pernah memuat nama lengkap, siapkan juga file penggantian teks di luar mirror, misalnya `../replace-text.txt`.
 
-```powershell
-git filter-repo --sensitive-data-removal --mailmap ../author.mailmap --force
+Contoh isi dengan placeholder (isi nama/email lama secara lokal; jangan commit atau unggah file ini):
+
+```text
+literal:FULL_PERSONAL_NAME==>its-reinold
+literal:OLD_PRIVATE_EMAIL==>its-reinold
 ```
 
-Perintah ini menulis ulang metadata author/committer yang cocok dengan mapping. Semua commit turunannya akan memperoleh SHA baru. Pastikan output selesai tanpa error.
+Setiap baris mengganti string lama secara literal pada isi file teks dari seluruh riwayat yang diproses. Bila pemeriksaan menemukan nama/email lama di pesan commit atau annotated tag, buat file terpisah `../replace-message.txt` dengan format penggantian yang sama. File tersebut hanya diperlukan jika pesan commit/tag memang memuat identitas pribadi.
+
+Dari folder mirror, jalankan:
+
+```powershell
+git filter-repo --sensitive-data-removal --mailmap ../author.mailmap --replace-text ../replace-text.txt --force
+```
+
+Jika pesan commit/tag juga perlu dibersihkan:
+
+```powershell
+git filter-repo --sensitive-data-removal --mailmap ../author.mailmap --replace-text ../replace-text.txt --replace-message ../replace-message.txt --force
+```
+
+Perintah ini menulis ulang metadata author/committer yang cocok dengan mapping dan mengganti teks lama pada snapshot file. Semua commit turunan yang terdampak akan memperoleh SHA baru. Pastikan output selesai tanpa error.
 
 Periksa ulang seluruh metadata:
 
