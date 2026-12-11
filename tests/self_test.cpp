@@ -249,29 +249,29 @@ std::string makeContainerNumberForTest(unsigned int serial) {
 
 void testTinyPositiveResidualAfterUnload() {
     const std::string transcript = runInputSession(
-        "2\\n"
-        "1\\nKPL-TINY\\nKapal Uji\\nIndonesia\\n2\\n"
-        "2\\nMSKU1234565\\n20\\n0.00002\\nPemilik Uji\\n"
-        "3\\nKPL-TINY\\nMSKU1234565\\nMuatan A\\n"
-        "2\\nCMAU1122332\\n20\\n0.00003\\nPemilik Uji\\n"
-        "3\\nKPL-TINY\\nCMAU1122332\\nMuatan B\\n"
-        "4\\nKPL-TINY\\nMSKU1234565\\n"
-        "14\\n"
-        "0\\n");
+        "2\n"
+        "1\nKPL-TINY\nKapal Uji\nIndonesia\n2\n"
+        "2\nMSKU1234565\n20\n0.00002\nPemilik Uji\n"
+        "3\nKPL-TINY\nMSKU1234565\nMuatan A\n"
+        "2\nCMAU1122332\n20\n0.00003\nPemilik Uji\n"
+        "3\nKPL-TINY\nCMAU1122332\nMuatan B\n"
+        "4\nKPL-TINY\nMSKU1234565\n"
+        "14\n"
+        "0\n");
     assert(transcript.find("Pembongkaran berhasil") != std::string::npos);
     assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
 }
 
 void testManyDecimalWeightAggregates() {
     std::ostringstream input;
-    input << "2\\n"
-          << "1\\nKPL-MANY\\nKapal Uji\\nIndonesia\\n500\\n";
+    input << "2\n"
+          << "1\nKPL-MANY\nKapal Uji\nIndonesia\n500\n";
     for (unsigned int index = 0; index < 500U; ++index) {
         const std::string number = makeContainerNumberForTest(index);
-        input << "2\\n" << number << "\\n20\\n0.1\\nPemilik Uji\\n"
-              << "3\\nKPL-MANY\\n" << number << "\\nMuatan Uji\\n";
+        input << "2\n" << number << "\n20\n0.1\nPemilik Uji\n"
+              << "3\nKPL-MANY\n" << number << "\nMuatan Uji\n";
     }
-    input << "14\\n0\\n";
+    input << "14\n0\n";
     const std::string transcript = runInputSession(input.str());
     assert(countOccurrences(transcript, "Pemuatan berhasil. Status BST menjadi DIMUAT.") == 500U);
     assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
