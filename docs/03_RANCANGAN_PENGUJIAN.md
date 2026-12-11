@@ -18,12 +18,16 @@ Self-test yang disediakan memeriksa:
   check digit tidak cocok; `CCLU7283619` dipakai hanya untuk uji aritmetika.
 - Konversi 20 kaki → 1 TEU dan 40 kaki → 2 TEU.
 - Insert, penolakan duplikasi, search, delete, height/count dan urutan BST.
-- Insert Parent, insert Child, detach Child dan cleanup MLL.
+- Insert Parent, insert Child, detach Child, delete Parent kosong (awal/tengah/akhir), penolakan delete Parent yang masih memiliki Child, dan cleanup MLL.
 - Input berat `nan`, `inf`, negatif, trailing text, dan nilai di atas 30,0 ton ditolak; nilai tepat 30,0 ton diterima.
 - Akumulasi `0.1 + 0.2` ditampilkan sebagai 0.30 ton; setelah membongkar 0.1 ton, agregat yang tersisa ditampilkan sebagai 0.20 ton dan audit tetap lolos.
 - Berat positif sangat kecil (`1e-50`) tetap dipertahankan sebagai `double` dan tidak disempitkan ke `float`.
 - Sisa positif `0.00003` ton tetap tercatat dan audit lolos setelah bongkar, transshipment, maupun penghapusan permanen terhadap kontainer lain.
 - Akumulasi 500 kontainer berbobot 0.1 ton menghasilkan agregat 50.0 ton dan audit lolos dengan toleransi relatif `double`.
+- Variasi kapitalisasi dan spasi pada pemilik/negara dikelompokkan sebagai satu label laporan.
+- Ukuran 30 kaki ditolak sebelum prompt berat dan pemilik ditampilkan; ukuran 20 atau 40 kaki baru melanjutkan registrasi.
+- Menu 15 menampilkan tautan eksternal tanpa meminta nomor kontainer atau mengklaim tracking real-time.
+- Laporan kapal menampilkan pesan khusus saat belum ada muatan aktif.
 - Load data demo dan audit konsistensi awal.
 
 ## B. Skenario uji manual dari menu
@@ -51,6 +55,10 @@ Self-test yang disediakan memeriksa:
 | M-19 | Muat kontainer 0.00002 dan 0.00003 ton, lalu bongkar kontainer pertama | Sisa 0.00003 ton tidak dihapus; audit tetap OK. |
 | M-20 | Muat dua kontainer kecil, lalu transshipment atau delete permanen salah satunya | Berat positif sisa tetap terpelihara dan audit tetap OK. |
 | M-21 | Muat 500 kontainer berbobot 0.1 ton | Agregat hasil traversal 50.0 ton sesuai metadata kapal; audit OK. |
+| M-22 | Tambah kapal dengan negara `Indonesia`, `indonesia`, dan `INDONESIA`, lalu menu 9 | Ketiganya masuk satu baris rekap negara. |
+| M-23 | Daftarkan kontainer dengan variasi `PT Samudra`, `pt samudra`, dan spasi ganda, lalu menu 7 | Pemilik dihitung satu kelompok; label bersih pertama ditampilkan. |
+| M-24 | Menu 15 | Tautan Tracktainer/COSCO ditampilkan; tidak ada prompt nomor kontainer atau request API. |
+| M-25 | Self-test `deleteKapal` | Parent kosong pertama/tengah/terakhir dapat dihapus; Parent dengan Child ditolak. |
 
 ## C. Smoke test yang dijalankan saat pembuatan
 
