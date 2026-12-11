@@ -36,8 +36,10 @@ Contoh dari metadata commit terbaru repository:
 ```powershell
 git config --global user.name "its-reinold"
 git config --global user.email "179746452+its-reinold@users.noreply.github.com"
-git config user.name
-git config user.email
+git config --local user.name "its-reinold"
+git config --local user.email "179746452+its-reinold@users.noreply.github.com"
+git config --show-origin --get user.name
+git config --show-origin --get user.email
 ```
 
 Konfigurasi ini hanya berlaku untuk commit mendatang. Jangan menyalin alamat email pribadi ke file repository.

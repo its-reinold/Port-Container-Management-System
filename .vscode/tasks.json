@@ -6,7 +6,7 @@
       "type": "shell",
       "command": "./build.sh",
       "windows": {
-        "command": "${workspaceFolder}\\\\build.bat",
+        "command": "${workspaceFolder}\\build.bat",
         "problemMatcher": [
           "$msCompile"
         ]

@@ -153,8 +153,8 @@ Nomor kontainer diperiksa sebagai pola 11 karakter dan check digit ISO 6346. Pem
 
 1. Instal **Visual Studio Build Tools 2022** dengan workload **Desktop development with C++**. Pastikan MSVC v143, Windows SDK, dan CMake tools tersedia.
 2. Instal CMake, Visual Studio Code, serta ekstensi **Microsoft C/C++** dan **CMake Tools** yang direkomendasikan workspace.
-3. Buka folder repository sebagai workspace di VS Code.
-4. Dari terminal PowerShell, build dan jalankan:
+3. Buka **Developer PowerShell for VS 2022** (x64) dari Start Menu, pindah ke folder repository, lalu jalankan `code .` agar VS Code mewarisi environment compiler dan Windows SDK.
+4. Dari terminal terintegrasi VS Code, build dan jalankan:
 
 ```powershell
 .\run.bat
