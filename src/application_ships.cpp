@@ -38,7 +38,7 @@ void Application::addShip(bool& running) {
     } else if (findKapal(daftarKapal_, code) != nullptr) {
         std::cout << "Ditolak: kode kapal sudah terdaftar.\n";
     } else {
-        InfoKapal info{code, name, country, capacity, 0, 0.0F};
+        InfoKapal info{code, name, country, capacity, 0, 0.0};
         ElmKapal* node = createElmKapal(info);
         if (node == nullptr) {
             std::cout << "Gagal alokasi Parent. Data tidak berubah.\n";

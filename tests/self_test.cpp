@@ -218,6 +218,11 @@ void testDeleteKapalPrimitive() {
     clearListKapal(list);
 }
 
+void testAsciiWhitespaceNormalizationHelper() {
+    assert(normalizeDisplayText("  PT\t  Samudra  ") == "PT Samudra");
+    assert(normalizeGroupingKey("  pT\t  sAmUdRa  ") == "PT SAMUDRA");
+}
+
 void testCaseInsensitiveOwnerAndCountryGrouping() {
     const std::string transcript = runInputSession(
         "2\n"
@@ -493,6 +498,7 @@ int main() {
     testBST();
     testMLL();
     testDeleteKapalPrimitive();
+    testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
     testDemoAndAudit();
     testInteractiveWorkflow();

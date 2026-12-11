@@ -59,7 +59,7 @@ Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, buka
 - Seluruh field berat pada model kapal, kontainer, registri BST, dan rekap negara menggunakan `double`.
 - Input berat dipertahankan sebagai `double` tanpa narrowing cast ke `float`.
 - Batas simulasi per kontainer ditetapkan 30,0 ton; nilai di atasnya ditolak saat input.
-- Regresi presisi desimal menguji agregat 0.1 + 0.2 = 0.30 ton dan sisa 0.20 ton setelah pembongkaran 0.1 ton. Status hasil build/CI untuk perubahan ini dicatat setelah workflow branch selesai.
+- Regresi presisi desimal menguji agregat 0.1 + 0.2 = 0.30 ton dan sisa 0.20 ton setelah pembongkaran 0.1 ton.
 
 ## Validasi sisa berat positif kecil
 
@@ -67,4 +67,4 @@ Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, buka
 - Pembongkaran, penghapusan permanen, dan transshipment hanya menormalkan residu negatif kecil akibat pembulatan; residu positif kecil tetap disimpan.
 - Regression tests mencakup sisa 0.00003 ton pada tiga jalur transaksi, input positif `1e-50`, dan akumulasi 500 kontainer × 0.1 ton.
 - Self-test tambahan memeriksa pengelompokan pemilik/negara yang mengabaikan kapitalisasi ASCII dan spasi berlebih, urutan validasi ukuran kontainer, primitif penghapusan Parent, dan pemisahan menu referensi eksternal.
-- Hasil CI untuk perubahan ini akan dicatat setelah workflow branch selesai.
+- Pada merge commit `0f68998c5062ec5404b6a101d8199abfb8c2afd0`, GitHub Actions Build and Test berhasil pada Ubuntu, Windows, dan macOS; CodeQL Analysis juga selesai dengan status sukses. Lihat [Build and Test](https://github.com/its-reinold/Port-Container-Management-System/actions/runs/48842150929) dan [CodeQL](https://github.com/its-reinold/Port-Container-Management-System/actions/runs/48842151001).

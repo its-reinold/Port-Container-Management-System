@@ -5,7 +5,6 @@
 #include "validation.hpp"
 
 #include <cmath>
-#include <cctype>
 #include <cstddef>
 #include <iostream>
 #include <new>
@@ -28,33 +27,6 @@ inline bool sameContainerData(const InfoKontainer& child, const InfoBST& registr
            child.ukuranKaki == registry.ukuranKaki &&
            hampirSama(child.beratTon, registry.beratTon) &&
            child.pemilik == registry.pemilik;
-}
-
-inline std::string normalizeDisplayText(const std::string& value) {
-    std::string result;
-    bool pendingSpace = false;
-    for (unsigned char character : value) {
-        if (std::isspace(character) != 0) {
-            pendingSpace = !result.empty();
-        } else {
-            if (pendingSpace) {
-                result.push_back(' ');
-            }
-            pendingSpace = false;
-            result.push_back(static_cast<char>(character));
-        }
-    }
-    return result;
-}
-
-inline std::string normalizeGroupingKey(const std::string& value) {
-    std::string result = normalizeDisplayText(value);
-    for (char& character : result) {
-        if (character >= 'a' && character <= 'z') {
-            character = static_cast<char>(character - 'a' + 'A');
-        }
-    }
-    return result;
 }
 
 inline bool tambahAtauHitungPemilik(ListPemilik& list, const std::string& name) {

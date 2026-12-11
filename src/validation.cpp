@@ -25,6 +25,38 @@ std::string toUpperAscii(const std::string& value) {
     return result;
 }
 
+static bool isAsciiWhitespace(unsigned char character) {
+    return character == ' ' || character == '\t' || character == '\n' ||
+           character == '\r' || character == '\f' || character == '\v';
+}
+
+std::string normalizeDisplayText(const std::string& value) {
+    std::string result;
+    bool pendingSpace = false;
+    for (unsigned char character : value) {
+        if (isAsciiWhitespace(character)) {
+            pendingSpace = !result.empty();
+        } else {
+            if (pendingSpace) {
+                result.push_back(' ');
+            }
+            pendingSpace = false;
+            result.push_back(static_cast<char>(character));
+        }
+    }
+    return result;
+}
+
+std::string normalizeGroupingKey(const std::string& value) {
+    std::string result = normalizeDisplayText(value);
+    for (char& character : result) {
+        if (character >= 'a' && character <= 'z') {
+            character = static_cast<char>(character - 'a' + 'A');
+        }
+    }
+    return result;
+}
+
 static int isoLetterValue(char target) {
     int currentValue = 10;
     int result = -1;
