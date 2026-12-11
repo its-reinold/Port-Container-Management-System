@@ -16,6 +16,8 @@ int hitungKontainerDariKapal(const ElmKapal* kapal);
 int hitungKapalDariKontainer(const ListKapal& list, const std::string& nomorKontainer);
 int hitungSeluruhKontainerAktif(const ListKapal& list);
 ElmKontainer* detachKontainer(ElmKapal* kapal, const std::string& nomorKontainer);
+// Deletes only an empty Parent; returns false if it is absent or still has Child nodes.
+bool deleteKapal(ListKapal& list, const std::string& kodeKapal);
 void clearListKapal(ListKapal& list);
 void tampilkanKapalDanKontainer(const ListKapal& list);
 
