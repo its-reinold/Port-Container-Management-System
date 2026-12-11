@@ -15,7 +15,7 @@ https://byte-sized-algorithms.vercel.app/#/balanced-trees/1
 Rute ini dipakai sebagai bacaan konseptual untuk memahami alasan pohon pencarian
 perlu dianalisis ketika bentuknya terlalu miring. Integrasi kode tidak menyalin
 rotasi balanced tree ke ADT utama. Program hanya menghitung tinggi dan balance
-factor sebagai diagnostik, karena rancangan laporan menetapkan BST biasa tanpajaminan self-balancing.
+factor sebagai diagnostik, karena rancangan laporan menetapkan BST biasa tanpa jaminan self-balancing.
 
 Catatan akses: halaman ini adalah aplikasi web berbasis JavaScript; pembaca
 teks otomatis hanya dapat memastikan judul aplikasi/root, bukan menginspeksi
