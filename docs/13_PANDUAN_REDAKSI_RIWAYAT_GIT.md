@@ -76,10 +76,11 @@ Periksa semua pasangan nama/email author dan committer. Jangan mempublikasikan h
 Buat file mailmap di luar mirror repository, misalnya `../author.mailmap`. Isi placeholder berikut dengan nama dan email lama yang benar-benar ditemukan pada output lokal:
 
 ```text
+its-reinold <179746452+its-reinold@users.noreply.github.com> Reinold <179746452+its-reinold@users.noreply.github.com>
 its-reinold <179746452+its-reinold@users.noreply.github.com> Reinold <OLD-PRIVATE-EMAIL>
 ```
 
-Jika terdapat lebih dari satu pasangan nama/email lama, tambahkan satu baris mapping untuk setiap pasangan. Simpan file mailmap di luar folder repository dan jangan pernah commit atau push file tersebut.
+Baris pertama menormalkan nama author/committer lama yang sudah memakai GitHub noreply. Baris kedua mengganti nama dan alamat lama yang memakai email pribadi. Jika ditemukan variasi nama author atau committer lain, tambahkan satu baris mapping untuk setiap pasangan identitas yang perlu diubah. Simpan file mailmap di luar folder repository dan jangan pernah commit atau push file tersebut.
 
 ## 6. Jalankan rewrite pada mirror
 
