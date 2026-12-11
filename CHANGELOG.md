@@ -7,6 +7,7 @@ All notable project changes are documented here.
 - Store container and ship weights using `double` end-to-end to avoid float precision loss in load, unload, transshipment, and reports.
 - Set the educational per-container weight input limit to 30.0 tons and reject larger values before registry insertion.
 - Add regression tests for decimal weight accumulation, unload precision, and over-limit weight rejection.
+- Preserve small positive residual weight during unload, permanent deletion, and transshipment; tighten scale-aware aggregate audit tolerance and test 500 decimal-weight containers.
 
 ## 1.0.2 — 2026-12-11
 

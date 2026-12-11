@@ -60,3 +60,10 @@ Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, buka
 - Input berat dipertahankan sebagai `double` tanpa narrowing cast ke `float`.
 - Batas simulasi per kontainer ditetapkan 30,0 ton; nilai di atasnya ditolak saat input.
 - Regresi presisi desimal menguji agregat 0.1 + 0.2 = 0.30 ton dan sisa 0.20 ton setelah pembongkaran 0.1 ton. Status hasil build/CI untuk perubahan ini dicatat setelah workflow branch selesai.
+
+## Validasi sisa berat positif kecil
+
+- Toleransi audit agregat disesuaikan dengan skala nilai `double`, bukan toleransi absolut `0.0001` yang dapat menutupi selisih kecil.
+- Pembongkaran, penghapusan permanen, dan transshipment hanya menormalkan residu negatif kecil akibat pembulatan; residu positif kecil tetap disimpan.
+- Regression tests mencakup sisa 0.00003 ton pada tiga jalur transaksi, input positif `1e-50`, dan akumulasi 500 kontainer × 0.1 ton.
+- Hasil CI untuk perubahan ini akan dicatat setelah workflow branch selesai.

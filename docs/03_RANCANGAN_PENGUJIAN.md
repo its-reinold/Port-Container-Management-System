@@ -21,6 +21,9 @@ Self-test yang disediakan memeriksa:
 - Insert Parent, insert Child, detach Child dan cleanup MLL.
 - Input berat `nan`, `inf`, negatif, trailing text, dan nilai di atas 30,0 ton ditolak; nilai tepat 30,0 ton diterima.
 - Akumulasi `0.1 + 0.2` ditampilkan sebagai 0.30 ton; setelah membongkar 0.1 ton, agregat yang tersisa ditampilkan sebagai 0.20 ton dan audit tetap lolos.
+- Berat positif sangat kecil (`1e-50`) tetap dipertahankan sebagai `double` dan tidak disempitkan ke `float`.
+- Sisa positif `0.00003` ton tetap tercatat dan audit lolos setelah bongkar, transshipment, maupun penghapusan permanen terhadap kontainer lain.
+- Akumulasi 500 kontainer berbobot 0.1 ton menghasilkan agregat 50.0 ton dan audit lolos dengan toleransi relatif `double`.
 - Load data demo dan audit konsistensi awal.
 
 ## B. Skenario uji manual dari menu
@@ -45,6 +48,9 @@ Self-test yang disediakan memeriksa:
 | M-16 | Masukkan nomor dengan check digit salah | Registrasi/pencarian ditolak sebelum mutasi struktur. |
 | M-17 | Masukkan berat `30.1` atau `999999.9` ton | Ditolak; batas simulasi adalah 30,0 ton per kontainer. |
 | M-18 | Muat kontainer 0.1 dan 0.2 ton, audit, lalu bongkar 0.1 ton | Agregat tampil 0.30 ton lalu 0.20 ton; audit tetap OK. |
+| M-19 | Muat kontainer 0.00002 dan 0.00003 ton, lalu bongkar kontainer pertama | Sisa 0.00003 ton tidak dihapus; audit tetap OK. |
+| M-20 | Muat dua kontainer kecil, lalu transshipment atau delete permanen salah satunya | Berat positif sisa tetap terpelihara dan audit tetap OK. |
+| M-21 | Muat 500 kontainer berbobot 0.1 ton | Agregat hasil traversal 50.0 ton sesuai metadata kapal; audit OK. |
 
 ## C. Smoke test yang dijalankan saat pembuatan
 
