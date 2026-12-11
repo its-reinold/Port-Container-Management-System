@@ -181,6 +181,9 @@ void testMLL() {
     assert(list.first == nullptr && list.last == nullptr);
 }
 
+std::string runInputSession(const std::string& input);
+std::size_t countOccurrences(const std::string& text, const std::string& value);
+
 void testDeleteKapalPrimitive() {
     ListKapal list{};
     createListKapal(list);
