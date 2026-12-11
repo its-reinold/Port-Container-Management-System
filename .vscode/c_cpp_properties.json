@@ -1,23 +1,51 @@
 {
   "configurations": [
     {
+      "name": "Windows-MSVC",
+      "includePath": [
+        "${workspaceFolder}/include",
+        "${workspaceFolder}/src"
+      ],
+      "defines": [
+        "_DEBUG"
+      ],
+      "cStandard": "c17",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "windows-msvc-x64"
+    },
+    {
       "name": "Windows-GCC",
-      "includePath": ["${workspaceFolder}/include", "${workspaceFolder}/src"],
-      "defines": ["_DEBUG"],
+      "includePath": [
+        "${workspaceFolder}/include",
+        "${workspaceFolder}/src"
+      ],
+      "defines": [
+        "_DEBUG"
+      ],
       "cppStandard": "c++17",
       "intelliSenseMode": "windows-gcc-x64"
     },
     {
       "name": "Linux-GCC",
-      "includePath": ["${workspaceFolder}/include", "${workspaceFolder}/src"],
-      "defines": ["_DEBUG"],
+      "includePath": [
+        "${workspaceFolder}/include",
+        "${workspaceFolder}/src"
+      ],
+      "defines": [
+        "_DEBUG"
+      ],
       "cppStandard": "c++17",
       "intelliSenseMode": "linux-gcc-x64"
     },
     {
       "name": "macOS-Clang",
-      "includePath": ["${workspaceFolder}/include", "${workspaceFolder}/src"],
-      "defines": ["_DEBUG"],
+      "includePath": [
+        "${workspaceFolder}/include",
+        "${workspaceFolder}/src"
+      ],
+      "defines": [
+        "_DEBUG"
+      ],
       "cppStandard": "c++17",
       "intelliSenseMode": "macos-clang-arm64"
     }

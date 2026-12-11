@@ -84,7 +84,7 @@ Jika terdapat lebih dari satu pasangan nama/email lama, tambahkan satu baris map
 Dari folder mirror:
 
 ```powershell
-git filter-repo --mailmap ../author.mailmap --force
+git filter-repo --sensitive-data-removal --mailmap ../author.mailmap --force
 ```
 
 Perintah ini menulis ulang metadata author/committer yang cocok dengan mapping. Semua commit turunannya akan memperoleh SHA baru. Pastikan output selesai tanpa error.
@@ -104,7 +104,20 @@ git tag --list
 
 Jangan lanjut ke force-push sebelum hasil lokal benar-benar diperiksa. Jika hasil salah, buang folder mirror ini dan mulai lagi dari clone baru; jangan push hasil yang belum diverifikasi.
 
-## 7. Force-push ke GitHub
+## 7. Hubungkan ulang remote dan force-push ke GitHub
+
+`git-filter-repo` dapat menghapus remote `origin` sebagai pengaman agar hasil rewrite tidak ter-push tanpa pemeriksaan. Setelah metadata hasil rewrite diverifikasi, cek remote:
+
+```powershell
+git remote -v
+```
+
+Jika `origin` tidak ada, tambahkan kembali:
+
+```powershell
+git remote add origin https://github.com/its-reinold/Port-Container-Management-System.git
+git remote -v
+```
 
 Repository memiliki branch `main` yang dilindungi. Sebelum push, pemilik harus meninjau **Settings → Rules → Rulesets** atau **Settings → Branches** dan sementara mengizinkan force-push pada branch yang memang perlu diperbarui. Jangan menghapus perlindungan lebih luas daripada yang diperlukan.
 
@@ -113,6 +126,8 @@ Setelah hasil rewrite diverifikasi:
 ```powershell
 git push --force --mirror origin
 ```
+
+Gunakan perintah mirror hanya dari mirror clone yang memang dibuat untuk prosedur ini dan setelah seluruh ref lokal diverifikasi. Perintah tersebut memperbarui semua ref yang dapat ditulis, bukan hanya `main`.
 
 GitHub menolak pembaruan pada `refs/pull/*` karena referensi tersebut read-only. Penolakan tersebut memang dapat muncul. Branch/tag normal lain tidak boleh gagal diperbarui; selidiki kegagalan selain `refs/pull/*` sebelum menyatakan selesai.
 

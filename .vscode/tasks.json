@@ -11,7 +11,9 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": ["$gcc"],
+      "problemMatcher": [
+        "$gcc"
+      ],
       "group": {
         "kind": "build",
         "isDefault": true
@@ -24,8 +26,6 @@
       "windows": {
         "command": "${workspaceFolder}\\run.bat"
       },
-      "dependsOn": "Build Port Console",
-      "dependsOrder": "sequence",
       "options": {
         "cwd": "${workspaceFolder}"
       },

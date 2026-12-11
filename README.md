@@ -168,7 +168,7 @@ Untuk pengujian otomatis:
 
 Skrip build menggunakan konfigurasi `Debug` dan mendukung lokasi executable CMake single-config maupun Visual Studio multi-config (`build\Debug\port_console.exe`).
 
-Untuk memilih generator MSVC secara eksplisit pada konfigurasi awal:
+Untuk memilih generator MSVC secara eksplisit pada konfigurasi awal (gunakan hanya saat folder `build/` belum berisi cache compiler lain):
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DPORT_WARNINGS_AS_ERRORS=ON

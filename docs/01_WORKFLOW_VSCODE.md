@@ -10,7 +10,8 @@ Repository mendukung C++17 melalui GCC/MinGW, Clang, atau MSVC. Pilih satu compi
 2. Pada installer pilih workload **Desktop development with C++**.
 3. Pastikan komponen MSVC v143, Windows 10/11 SDK, dan CMake tools tersedia.
 4. Install CMake dan Visual Studio Code.
-5. Buka folder root repository di VS Code.
+5. Buka **Developer PowerShell for VS 2022** (x64) dari Start Menu.
+6. Pindah ke folder root repository, lalu jalankan `code .` untuk membuka VS Code dengan environment compiler dan SDK yang benar.
 
 Untuk mengunci generator Visual Studio 2022 pada konfigurasi pertama:
 
