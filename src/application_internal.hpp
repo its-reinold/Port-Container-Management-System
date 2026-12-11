@@ -68,7 +68,7 @@ inline void clearListPemilik(ListPemilik& list) {
     }
 }
 
-inline bool tambahAtauAkumulasiNegara(ListNegara& list, const std::string& country, float weight) {
+inline bool tambahAtauAkumulasiNegara(ListNegara& list, const std::string& country, double weight) {
     ElmNegara* current = list.first;
     while (current != nullptr) {
         if (current->negara == country) {
