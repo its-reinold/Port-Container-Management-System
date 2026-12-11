@@ -96,7 +96,7 @@ hanya dapat dilihat melalui tautan browser yang dicantumkan oleh aplikasi.
 | `src/mll.cpp` | Operasi MLL-00, insert Parent/Child, pencarian, detach, traversal, cleanup. |
 | `src/bst.cpp` | Registri BST, insert/search/delete tiga kasus, traversal, height, balance factor, cleanup. |
 | `src/validation.cpp` | Normalisasi teks, format nomor, check digit, konversi TEU. |
-| `src/input.cpp` | Pembacaan input berbasis `getline` dan validasi format angka. |
+| `src/input.cpp` | Pembacaan baris berbatas melalui `std::cin.get` dan validasi format angka. |
 | `src/application.cpp` | Menu utama, lifecycle aplikasi, dan dispatch antarfitur. |
 | `src/application_ships.cpp` | Registrasi, penghapusan, dan statistik kapal. |
 | `src/application_containers.cpp` | Registrasi, muat/bongkar, tracking, dan penghapusan kontainer. |
