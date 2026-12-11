@@ -240,7 +240,7 @@ Rujukan balanced trees menjadi konteks analisis bentuk BST; struktur utama tetap
 
 ## Persiapan publikasi GitHub
 
-Sebelum publikasi, ikuti [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GITHUB_PUBLICATION_CHECKLIST.md). File `.gitignore`, GitHub Actions CI, workflow CodeQL, Dependabot untuk GitHub Actions, issue templates, dan `SECURITY.md` telah disiapkan. Keberadaan file konfigurasi belum berarti pemeriksaan GitHub sudah berjalan atau pengaturan keamanan repository telah diaktifkan.
+Ikuti [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GITHUB_PUBLICATION_CHECKLIST.md) untuk memeriksa pengaturan publikasi. GitHub Actions CI dan CodeQL berjalan melalui workflow repository; status harus diperiksa pada commit yang tepat. Keberadaan workflow tidak otomatis membuktikan seluruh pengaturan keamanan akun/repository telah diaktifkan.
 
 **Lisensi:** belum ada lisensi open-source yang dipilih. Baca [`LICENSE_POLICY.md`](LICENSE_POLICY.md); jangan menganggap kode di repository publik otomatis bebas digunakan ulang.
 
@@ -252,8 +252,9 @@ Sebelum publikasi, ikuti [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GIT
 - [`docs/04_RUJUKAN_DAN_VALIDASI.md`](docs/04_RUJUKAN_DAN_VALIDASI.md)
 - [`docs/05_STATUS_VALIDASI.md`](docs/05_STATUS_VALIDASI.md)
 - [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GITHUB_PUBLICATION_CHECKLIST.md)
-- [`docs/07_LINKEDIN_POST_DRAFT.md`](docs/07_LINKEDIN_POST_DRAFT.md)
 - [`docs/08_SECURITY_AND_THREAT_MODEL.md`](docs/08_SECURITY_AND_THREAT_MODEL.md)
 - [`docs/09_GITHUB_ACCOUNT_AND_REPOSITORY_HARDENING.md`](docs/09_GITHUB_ACCOUNT_AND_REPOSITORY_HARDENING.md)
 - [`docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md`](docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md)
+- [`docs/11_PETA_FITUR_SARAN_EKSPLORASI.md`](docs/11_PETA_FITUR_SARAN_EKSPLORASI.md)
+- [`docs/12_CATATAN_RIWAYAT_PENGEMBANGAN.md`](docs/12_CATATAN_RIWAYAT_PENGEMBANGAN.md)
 - [`CHANGELOG.md`](CHANGELOG.md)
