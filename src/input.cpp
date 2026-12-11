@@ -129,8 +129,13 @@ bool readPositiveFloat(const std::string& prompt, float& output, double maximum)
             char extra = '\0';
             if ((stream >> value) && !(stream >> extra) && std::isfinite(value) &&
                 value > 0.0 && value <= maximum) {
-                output = static_cast<float>(value);
-                valid = true;
+                const float converted = static_cast<float>(value);
+                if (std::isfinite(converted) && converted > 0.0F) {
+                    output = converted;
+                    valid = true;
+                } else {
+                    std::cout << "Angka terlalu kecil untuk direpresentasikan sebagai berat positif.\n";
+                }
             } else {
                 std::cout << "Masukkan angka desimal lebih besar dari 0 dan maksimal "
                           << maximum << ". Gunakan titik untuk desimal.\n";
