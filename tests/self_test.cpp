@@ -1,5 +1,4 @@
 #include "application.hpp"
-#include "application_internal.hpp"
 #include "bst.hpp"
 #include "input.hpp"
 #include "mll.hpp"
@@ -220,8 +219,8 @@ void testDeleteKapalPrimitive() {
 }
 
 void testAsciiWhitespaceNormalizationHelper() {
-    assert(app_detail::normalizeDisplayText("  PT\t  Samudra  ") == "PT Samudra");
-    assert(app_detail::normalizeGroupingKey("  pT\t  sAmUdRa  ") == "PT SAMUDRA");
+    assert(normalizeDisplayText("  PT\t  Samudra  ") == "PT Samudra");
+    assert(normalizeGroupingKey("  pT\t  sAmUdRa  ") == "PT SAMUDRA");
 }
 
 void testCaseInsensitiveOwnerAndCountryGrouping() {
