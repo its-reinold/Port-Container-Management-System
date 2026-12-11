@@ -1,79 +1,128 @@
 # 02 — Desain struktur data dan batas implementasi
 
-## 1. MLL-00: Kapal sebagai Parent, kontainer aktif sebagai Child
+## 1. Model Multi Linked List MLL-00
 
-- `ListKapal.first` dan `ListKapal.last` menunjuk Parent pertama dan terakhir.
-- `ElmKapal` menyimpan `InfoKapal`, pointer `next`, dan pointer `firstKontainer`.
-- `ElmKontainer` menyimpan `InfoKontainer` dan pointer `next`.
-- Parent disisipkan dengan `insertLastKapal`.
-- Child disisipkan dengan `insertFirstKontainer`.
-- Child tidak memiliki pointer `last`; penghapusan pertama/tengah/terakhir dilakukan dengan memperbarui `firstKontainer` atau `previous->next`.
+MLL-00 memodelkan hubungan Parent–Child: satu Parent menyimpan satu kapal dan setiap Child mewakili kontainer yang sedang aktif dimuat pada kapal tersebut.
 
-## 2. BST: registri dan pelacakan nomor kontainer
-
-Key BST adalah string `nomorKontainer`, dinormalisasi ke huruf kapital. Perbandingan leksikografis menentukan subtree kiri dan kanan. Duplikasi key selalu ditolak karena nomor kontainer merupakan identitas unik pada sistem ini.
-
-Satu node BST tetap dipertahankan selama kontainer berstatus `DIBONGKAR`. Pemuatan ulang memperbarui status dan `kodeKapal` pada node yang sama. Penghapusan permanen adalah operasi yang menghapus registri BST.
-
-## 3. Status
-
-| Status | Arti | Child MLL |
+| Elemen | Data dan pointer | Tanggung jawab |
 |---|---|---|
-| `TERDAFTAR` | Sudah masuk registri, belum dimuat | Tidak ada |
-| `DIMUAT` | Sedang terhubung ke tepat satu kapal | Tepat satu |
-| `DIBONGKAR` | Child sudah dilepas; kode kapal terakhir dipertahankan | Tidak ada |
+| `ListKapal` | `first`, `last` | Mengelola awal dan akhir daftar Parent. |
+| `ElmKapal` | `InfoKapal`, `next`, `firstKontainer` | Menyimpan satu Parent dan kepala daftar Child miliknya. |
+| `ElmKontainer` | `InfoKontainer`, `next` | Menyimpan satu kontainer aktif pada Parent. |
 
-## 4. Empat fitur utama sesuai spesifikasi laporan
+Child hanya berada pada daftar kapal ketika status registrinya `DIMUAT`. Setelah pembongkaran, node Child dilepas dari MLL, sedangkan data registri tetap berada di BST.
 
-1. `muatKontainer`: validasi kapal, registri, status, isi muatan, ukuran, relasi, dan kapasitas TEU; alokasikan Child dan update metadata setelah insert sukses.
-2. `bongkarKontainer`: validasi Parent/Child/BST, detach Child, kurangi agregat, set status `DIBONGKAR`, dan dealokasi Child.
-3. `lacakKontainer`: cari metadata menggunakan BST, tampilkan status dan kapal aktif/terakhir, serta periksa relasi MLL jika status `DIMUAT`.
-4. `laporanKapalTerberatDanPemilikTerbanyak`: cari kapal dengan total berat aktif maksimum dan semua pemilik yang memiliki jumlah node registri tertinggi.
+## 2. Alasan pemilihan MLL-00
 
-Fitur tambahan: transshipment, rekap negara, delete permanen, delete kapal dengan auto-unload, statistik MLL, dan audit integritas.
+MLL-00 sesuai dengan hubungan data yang dimodelkan karena satu kapal dapat memiliki nol atau banyak kontainer aktif. Jumlah Child per Parent berubah selama operasi muat, bongkar, dan transshipment, sehingga daftar berantai memungkinkan penambahan atau pelepasan node tanpa menggeser elemen lain seperti pada array berindeks.
 
-## 5. Peran BST biasa dan analisis balanced tree
+Pointer `first` dan `last` pada `ListKapal` menjaga operasi penyisipan Parent di akhir daftar tetap sederhana. Setiap Parent mempunyai `firstKontainer` sendiri, sehingga daftar Child kapal berbeda tidak tercampur.
 
-Rancangan laporan menggunakan BST biasa dan menyebutkan bahwa implementasinya tidak menjamin self-balancing. Karena itu aplikasi tidak menjalankan rotasi AVL atau Red-Black. Menu BST menampilkan diagram pohon, tinggi, dan balance factor `tinggi(kiri) - tinggi(kanan)`. Node dengan `|BF| > 1` dihitung sebagai sinyal ketidakseimbangan lokal.
+Konsekuensi pilihan ini juga perlu dipahami: pencarian Parent dan Child tetap memerlukan traversal; pointer harus dijaga agar tidak menggantung; dan node yang dilepas harus dikelola memorinya secara eksplisit. Karena itu transaksi memeriksa relasi MLL–BST sebelum mengubah struktur.
 
-Biaya operasi search/insert/delete mengikuti tinggi pohon `h`: `O(h)`. Bila urutan input membuat rantai, `h` dapat mendekati jumlah node dan biaya terburuk menjadi `O(n)`. Diagnostik ini bukan mekanisme perbaikan otomatis.
+## 3. BST sebagai registri kontainer
 
-## 6. Validasi transaksi dan invariants
+Key BST adalah `nomorKontainer` yang dinormalisasi ke huruf kapital. Perbandingan leksikografis menentukan subtree kiri dan kanan. Key harus unik, sehingga nomor kontainer duplikat ditolak.
 
-Menu audit memeriksa:
+Satu node BST menyimpan metadata registri serta status `TERDAFTAR`, `DIMUAT`, atau `DIBONGKAR`. Node tetap dipertahankan setelah pembongkaran agar kontainer masih dapat dilacak dan dimuat kembali. Penghapusan permanen menghapus node registri tersebut.
 
-- `first`/`last` pada ListKapal.
-- Keunikan kode Parent.
-- Keabsahan ukuran Child dan nomor kontainer.
-- Setiap Child harus mempunyai satu node BST yang `DIMUAT`, dengan kode kapal, ukuran, berat, dan pemilik yang cocok.
-- Setiap nomor pada MLL harus muncul tepat satu kali.
-- Node BST berstatus `TERDAFTAR` atau `DIBONGKAR` tidak boleh mempunyai Child.
-- Jumlah TEU dan total berat Parent harus sama dengan hasil traversal Child.
-- Jumlah TEU tidak boleh melebihi kapasitas kapal.
-- Urutan key BST harus tetap valid.
+## 4. Alasan pemilihan BST
 
-## 7. Defensive input dan batas aplikasi
+BST menyediakan pencarian berdasarkan satu key yang unik dan mempertahankan susunan key untuk operasi traversal. Dalam proyek ini, key nomor kontainer cocok untuk pencarian registri dan pemeriksaan duplikasi.
 
-Batas ini adalah guard teknis proyek, bukan ketentuan standar pelabuhan:
+Biaya operasi pencarian, penyisipan, dan penghapusan mengikuti tinggi pohon, yaitu `O(h)`. BST yang relatif seimbang dapat mendekati `O(log n)`, tetapi BST biasa tidak menjamin keseimbangan. Jika urutan input membentuk rantai, tinggi dapat mendekati jumlah node dan biaya terburuk menjadi `O(n)`.
 
-- Maksimal 500 Parent kapal dan 500 node registri kontainer. Batas tersebut juga mengendalikan kedalaman rekursi BST pada kasus input terurut.
-- Kode kapal 3–20 karakter, huruf A–Z, digit, dan tanda hubung; karakter pertama huruf.
-- Panjang input dibatasi; karakter kontrol terminal ASCII ditolak.
-- Berat kontainer dan agregat berat kapal menggunakan `double` dari input hingga penyimpanan MLL/BST dan laporan. Berat satu kontainer harus finite, positif, dan maksimal 30,0 ton sebagai batas simulasi edukatif (bukan batas legal/operasional pelabuhan).
-- Ukuran harus tepat 20 atau 40 kaki.
+Implementasi sengaja tetap menggunakan BST biasa. Tidak ada rotasi AVL atau Red-Black. Tinggi dan balance factor hanya ditampilkan sebagai bahan analisis bentuk pohon, bukan sebagai mekanisme penyeimbangan otomatis.
+
+## 5. Status dan relasi MLL–BST
+
+| Status BST | Arti | Relasi Child pada MLL |
+|---|---|---|
+| `TERDAFTAR` | Kontainer sudah masuk registri, belum dimuat | Tidak ada |
+| `DIMUAT` | Kontainer aktif berada pada satu kapal | Tepat satu Child |
+| `DIBONGKAR` | Kontainer sudah dilepas dari kapal | Tidak ada |
+
+Invariant yang diperiksa menu audit meliputi konsistensi `first/last`, keunikan Parent, keunikan relasi kontainer, kecocokan metadata Child dengan node BST, status BST terhadap keberadaan Child, urutan key BST, kapasitas TEU, serta kesesuaian agregat TEU dan berat dengan hasil traversal Child.
+
+Empat operasi utama yang dijelaskan dalam desain proyek:
+
+1. **Muat kontainer** — validasi kapal, registri, status, ukuran, berat, isi muatan, relasi, dan kapasitas; buat Child dan ubah status BST setelah penyisipan berhasil.
+2. **Bongkar kontainer** — validasi Parent, Child, BST, dan agregat; lepaskan Child, kurangi agregat, ubah status menjadi `DIBONGKAR`, lalu bebaskan node Child.
+3. **Lacak kontainer** — cari registri melalui BST, tampilkan status dan referensi kapal, serta verifikasi relasi MLL ketika status `DIMUAT`.
+4. **Laporan kapal dan pemilik** — hitung kapal dengan berat muatan aktif terbesar dan pemilik dengan jumlah registrasi BST terbanyak.
+
+Transshipment, rekap negara, penghapusan permanen, penghapusan kapal, statistik, dan audit merupakan fungsi pendukung/lanjutan yang dijelaskan pada peta menu di `docs/11_PETA_FITUR_SARAN_EKSPLORASI.md`.
+
+## 6. List bantu untuk laporan pemilik dan negara
+
+Dua list berikut merupakan struktur bantu sementara untuk agregasi laporan. Keduanya bukan pengganti MLL-00 utama atau BST registri.
+
+| Struktur | Elemen | Sumber data | Informasi yang dihitung |
+|---|---|---|---|
+| `ListPemilik` | `ElmPemilik` | Traversal seluruh node BST | Jumlah kontainer terdaftar untuk setiap pemilik |
+| `ListNegara` | `ElmNegara` | Traversal Parent pada MLL | Jumlah kapal dan total berat muatan aktif per negara |
+
+`ListPemilik` menghitung seluruh registri BST, termasuk status `TERDAFTAR` dan `DIBONGKAR`; laporan ini bukan jumlah kontainer yang sedang dimuat. `ListNegara` menjumlahkan berat aktif kapal menurut negara asal, sehingga nilai beratnya berasal dari agregat Parent dan bukan dari seluruh riwayat kontainer.
+
+Untuk menghindari baris laporan terpecah karena variasi penulisan, kunci pengelompokan pemilik dan negara membandingkan huruf ASCII tanpa membedakan kapitalisasi serta merapatkan rangkaian spasi ASCII menjadi satu spasi. Label yang ditampilkan tetap mengikuti penulisan bersih dari data pertama yang ditemukan. Normalisasi ini ditujukan untuk pengelompokan laporan, bukan untuk mengubah identitas asli pada data registri.
+
+List bantu dibuat ketika laporan dijalankan dan dibersihkan kembali setelah agregasi. Fungsi pengelolanya berada pada `src/application_internal.hpp`.
+
+## 7. Primitif ADT MLL
+
+Operasi pointer daftar kapal ditempatkan pada modul `mll.cpp`; lapisan aplikasi mengatur validasi bisnis dan urutan transaksi.
+
+| Primitif | Fungsi | Ketentuan penting |
+|---|---|---|
+| `createListKapal` | Menginisialisasi list kosong | `first` dan `last` menjadi null |
+| `createElmKapal` / `createElmKontainer` | Membuat node Parent / Child | Mengembalikan null bila alokasi gagal |
+| `insertLastKapal` | Menambah Parent di akhir list | Node baru harus terlepas dan belum mempunyai Child |
+| `insertFirstKontainer` | Menambah Child di awal daftar Parent | Parent dan Child harus tersedia; Child belum terhubung |
+| `findKapal` / `findKontainer` | Mencari Parent / Child berdasarkan key | Mengembalikan pointer atau null |
+| `detachKontainer` | Melepas Child tanpa menghapusnya | Node yang dilepas dikembalikan kepada pemanggil |
+| `deleteKapal` | Melepas dan menghapus satu Parent | Hanya berhasil jika Parent ditemukan dan tidak memiliki Child |
+| `clearListKapal` | Membersihkan seluruh MLL | Menghapus Child dan Parent untuk cleanup akhir |
+
+Kebijakan penghapusan kapal dijalankan berurutan: lapisan aplikasi memeriksa seluruh Child dan metadata BST, mengubah status registri menjadi `DIBONGKAR`, menghapus node Child, lalu memanggil primitif `deleteKapal`. Primitif ADT sendiri menolak menghapus Parent yang masih memiliki Child, sehingga node anak tidak terhapus diam-diam.
+
+## 8. Kompleksitas operasi
+
+| Operasi | Perkiraan biaya | Keterangan |
+|---|---|---|
+| `insertLastKapal` | `O(1)` | Menggunakan pointer `last` |
+| `insertFirstKontainer` | `O(1)` | Menyisipkan pada kepala Child |
+| `findKapal` | `O(P)` | P adalah jumlah Parent |
+| `findKontainer` / `detachKontainer` | `O(C)` | C adalah jumlah Child pada satu Parent |
+| `deleteKapal` | `O(P)` | Harus mencari Parent berdasarkan kode |
+| Search/insert/delete BST | `O(h)` | h adalah tinggi BST; terburuk `O(n)` |
+
+## 9. Validasi input dan batas simulasi
+
+Batas ini adalah guard teknis proyek edukatif, bukan ketentuan standar atau kapasitas operasional pelabuhan:
+
+- Maksimal 500 Parent kapal dan 500 node registri kontainer.
+- Kode kapal 3–20 karakter, huruf A–Z, digit, dan tanda hubung; karakter pertama harus huruf dan karakter terakhir tidak boleh tanda hubung.
+- Nama kapal dan negara asal maksimal 80 karakter; nama pemilik maksimal 100 karakter.
+- Isi muatan maksimal 120 karakter.
+- Berat satu kontainer harus finite, positif, dan maksimal 30,0 ton.
+- Ukuran kontainer hanya 20 atau 40 kaki; masing-masing setara 1 atau 2 TEU.
 - Kapasitas kapal harus positif.
+- Input teks dibatasi panjangnya dan karakter kontrol terminal ASCII ditolak.
 
-## 8. Batas implementasi
+Ukuran kontainer divalidasi sebelum program meminta berat dan nama pemilik. Nilai seperti 30 kaki ditolak pada tahap ukuran; data lain tidak diminta sebelum ukuran yang didukung dipilih.
 
-- Data hanya hidup selama program berjalan.
-- `isiMuatan` berada pada Child, bukan pada `InfoBST`; sesudah bongkar, uraian muatan tidak disimpan untuk tracking.
-- Aplikasi tidak menyimpan event historis eksternal, Bill of Lading, booking, ETA, IMO/voyage, posisi GPS/AIS, gate-in/gate-out, empty return, atau alert.
-- Pengenalan prefix COSCO bersifat heuristik untuk membantu mengarahkan pengguna ke halaman eksternal; tidak membuktikan kepemilikan kontainer.
+## 10. Batas implementasi
+
+- Data hanya hidup selama program berjalan dan dibersihkan ketika aplikasi ditutup.
+- Belum ada penyimpanan permanen ke file atau database.
+- `isiMuatan` berada pada Child, bukan pada registri BST; setelah bongkar, uraian muatan tidak disimpan untuk tracking.
+- Aplikasi tidak menyimpan event historis eksternal, Bill of Lading, booking, ETA, posisi GPS/AIS, gate-in/gate-out, empty return, atau alert.
+- Menu referensi Tracktainer/COSCO hanya menampilkan tautan eksternal; tidak ada request API atau status real-time.
+- BST tidak self-balancing.
 - Tidak ada autentikasi, otorisasi, database, backup, atau multi-user.
 
 Baca `docs/08_SECURITY_AND_THREAT_MODEL.md` untuk model keamanan dan batas penggunaan.
 
+## 11. Pemisahan modul implementasi
 
-## Pemisahan Modul Implementasi
-
-Implementasi alur aplikasi dipisahkan ke beberapa translation unit sesuai tanggung jawab: controller/menu, operasi kapal, operasi kontainer, transshipment, pelaporan, menu BST, dan audit integritas. Helper lintas modul ditempatkan pada `src/application_internal.hpp` dan tetap bersifat internal; antarmuka publik aplikasi tetap berada pada `include/application.hpp`. Pemisahan ini mengurangi ukuran file controller tanpa mengubah model MLL-00 maupun aturan BST.
+Implementasi alur aplikasi dipisahkan ke translation unit sesuai tanggung jawab: controller/menu, operasi kapal, operasi kontainer, transshipment, pelaporan, menu BST, dan audit integritas. Helper lintas modul ditempatkan pada `src/application_internal.hpp`; antarmuka publik aplikasi berada pada `include/application.hpp`. Pemisahan modul menjaga tanggung jawab ADT MLL/BST tetap berbeda dari koordinasi transaksi pada lapisan aplikasi.
