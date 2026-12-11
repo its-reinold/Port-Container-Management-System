@@ -26,7 +26,7 @@ void Application::registerContainer(bool& running) {
     std::string number;
     std::string reason;
     if (!validateContainerNumber(rawNumber, number, reason)) {
-        std::cout << "Registrasi ditolak: " << reason << "\\n";
+        std::cout << "Registrasi ditolak: " << reason << "\n";
         return;
     }
 
@@ -38,7 +38,7 @@ void Application::registerContainer(bool& running) {
             return;
         }
         if (kebutuhanTEU(size) == -1) {
-            std::cout << "Registrasi ditolak: ukuran harus tepat 20 atau 40 kaki. Berat dan pemilik belum diminta.\\n";
+            std::cout << "Registrasi ditolak: ukuran harus tepat 20 atau 40 kaki. Berat dan pemilik belum diminta.\n";
         } else {
             validSize = true;
         }
@@ -55,15 +55,15 @@ void Application::registerContainer(bool& running) {
 
     if (containerCount() >= MAX_CONTAINER_RECORDS) {
         std::cout << "Batas simulasi tercapai: maksimal " << MAX_CONTAINER_RECORDS
-                  << " registrasi kontainer.\\n";
+                  << " registrasi kontainer.\n";
     } else if (findNodeBST(rootBST_, number) != nullptr) {
-        std::cout << "Registrasi ditolak: nomor kontainer sudah ada di BST.\\n";
+        std::cout << "Registrasi ditolak: nomor kontainer sudah ada di BST.\n";
     } else {
         InfoBST info{number, size, weight, owner, StatusKontainer::TERDAFTAR, ""};
         if (insertNodeBST(rootBST_, info)) {
-            std::cout << "Kontainer berhasil didaftarkan ke BST dengan status TERDAFTAR.\\n";
+            std::cout << "Kontainer berhasil didaftarkan ke BST dengan status TERDAFTAR.\n";
         } else {
-            std::cout << "Gagal alokasi node BST. Data tidak berubah.\\n";
+            std::cout << "Gagal alokasi node BST. Data tidak berubah.\n";
         }
     }
 }
