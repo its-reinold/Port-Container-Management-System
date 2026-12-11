@@ -94,7 +94,7 @@ void testBoundedInput() {
 }
 
 void testNumericInput() {
-    std::istringstream source("nan\ninf\n-1\n12.5junk\n12.5\n");
+    std::istringstream source("nan\ninf\n-1\n12.5junk\n1e-50\n12.5\n");
     std::ostringstream output;
     std::streambuf* oldOutput = std::cout.rdbuf(output.rdbuf());
     {
@@ -105,6 +105,7 @@ void testNumericInput() {
     }
     std::cout.rdbuf(oldOutput);
     assert(output.str().find("maksimal 100") != std::string::npos);
+    assert(output.str().find("terlalu kecil untuk direpresentasikan") != std::string::npos);
 }
 
 void testBST() {
@@ -210,6 +211,72 @@ std::size_t countOccurrences(const std::string& text, const std::string& value) 
     return count;
 }
 
+int isoLetterValueForTest(char target) {
+    int currentValue = 10;
+    for (char letter = 'A'; letter <= 'Z'; ++letter) {
+        if (currentValue % 11 == 0) {
+            ++currentValue;
+        }
+        if (letter == target) {
+            return currentValue;
+        }
+        ++currentValue;
+    }
+    return -1;
+}
+
+std::string makeContainerNumberForTest(unsigned int serial) {
+    std::string digits = std::to_string(serial);
+    while (digits.size() < 6U) {
+        digits.insert(digits.begin(), '0');
+    }
+    const std::string firstTen = "MSKU" + digits;
+    int weightedSum = 0;
+    int weight = 1;
+    for (char character : firstTen) {
+        const int value = (character >= 'A' && character <= 'Z')
+                              ? isoLetterValueForTest(character)
+                              : character - '0';
+        weightedSum += value * weight;
+        weight *= 2;
+    }
+    int checkDigit = weightedSum % 11;
+    if (checkDigit == 10) {
+        checkDigit = 0;
+    }
+    return firstTen + static_cast<char>('0' + checkDigit);
+}
+
+void testTinyPositiveResidualAfterUnload() {
+    const std::string transcript = runInputSession(
+        "2\\n"
+        "1\\nKPL-TINY\\nKapal Uji\\nIndonesia\\n2\\n"
+        "2\\nMSKU1234565\\n20\\n0.00002\\nPemilik Uji\\n"
+        "3\\nKPL-TINY\\nMSKU1234565\\nMuatan A\\n"
+        "2\\nCMAU1122332\\n20\\n0.00003\\nPemilik Uji\\n"
+        "3\\nKPL-TINY\\nCMAU1122332\\nMuatan B\\n"
+        "4\\nKPL-TINY\\nMSKU1234565\\n"
+        "14\\n"
+        "0\\n");
+    assert(transcript.find("Pembongkaran berhasil") != std::string::npos);
+    assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
+}
+
+void testManyDecimalWeightAggregates() {
+    std::ostringstream input;
+    input << "2\\n"
+          << "1\\nKPL-MANY\\nKapal Uji\\nIndonesia\\n500\\n";
+    for (unsigned int index = 0; index < 500U; ++index) {
+        const std::string number = makeContainerNumberForTest(index);
+        input << "2\\n" << number << "\\n20\\n0.1\\nPemilik Uji\\n"
+              << "3\\nKPL-MANY\\n" << number << "\\nMuatan Uji\\n";
+    }
+    input << "14\\n0\\n";
+    const std::string transcript = runInputSession(input.str());
+    assert(countOccurrences(transcript, "Pemuatan berhasil. Status BST menjadi DIMUAT.") == 500U);
+    assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
+}
+
 void testCapacityAndDuplicateProtection() {
     const std::string transcript = runInputSession(
         "2\n"
@@ -283,6 +350,8 @@ int main() {
     testDemoAndAudit();
     testInteractiveWorkflow();
     testCapacityAndDuplicateProtection();
+    testTinyPositiveResidualAfterUnload();
+    testManyDecimalWeightAggregates();
     testDemoTransactionSequence();
     std::cout << "ALL SELF-TESTS PASSED\n";
     return 0;
