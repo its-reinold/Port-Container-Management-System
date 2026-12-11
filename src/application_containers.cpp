@@ -105,7 +105,7 @@ bool Application::loadContainerInternal(const std::string& shipCode,
                   std::to_string(ship->info.kapasitasTEU - ship->info.teuTerpakai) + ".";
     }
     if (valid && static_cast<double>(ship->info.totalBeratTon) + record->info.beratTon >
-                     static_cast<double>(std::numeric_limits<float>::max())) {
+                     std::numeric_limits<double>::max()) {
         valid = false;
         message = "Penambahan berat berisiko melampaui rentang numerik.";
     }
