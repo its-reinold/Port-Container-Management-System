@@ -11,13 +11,21 @@ Panduan ini melengkapi hardening kode aplikasi. Pengamanan akun GitHub dan hak a
 5. Untuk PAT yang memang diperlukan, pilih fine-grained token, batasi ke repository dan izin minimum, beri masa berlaku, dan cabut token setelah selesai. Jangan pernah menaruh token di URL remote, file konfigurasi proyek, skrip, issue, atau chat publik.
 6. Waspadai halaman login palsu, email undangan repository, permintaan re-authorization, aplikasi GitHub yang tidak dikenal, dan file proyek yang meminta menjalankan perintah istimewa. Jangan menyetujui permintaan OAuth hanya karena tampilannya menyerupai GitHub.
 
-## 2. Batasi akses repository
+## 2. Identitas publik proyek
 
-Setelah repository dibuat, buka **Settings → Collaborators and teams**. Berikan akses hanya kepada akun yang benar-benar diperlukan. Gunakan izin paling rendah; jangan memberikan Admin atau Maintain bila Write sudah cukup. Hapus collaborator yang tidak lagi bekerja pada proyek.
+- Username pemilik repository adalah identitas atribusi publik yang dipertahankan: `its-reinold`.
+- Metadata sitasi dan copyright menggunakan username tersebut, bukan nama lengkap pribadi.
+- Commit baru sebaiknya menggunakan email GitHub noreply yang ditampilkan pada pengaturan email akun.
+- Email noreply melindungi alamat pribadi pada metadata commit baru, tetapi tidak menghapus email dari commit lama.
+- Penggantian metadata historis memerlukan history rewrite. Ikuti dokumen `docs/13_PANDUAN_REDAKSI_RIWAYAT_GIT.md`; jangan mencoba membersihkannya dengan sekadar mengubah `git config`.
+
+## 3. Batasi akses repository
+
+Buka **Settings → Collaborators and teams**. Berikan akses hanya kepada akun yang benar-benar diperlukan. Gunakan izin paling rendah; jangan memberikan Admin atau Maintain bila Write sudah cukup. Hapus collaborator yang tidak lagi bekerja pada proyek.
 
 Untuk repository publik, siapa pun dapat membaca dan mengunduh source. Pengaturan akses tidak menjadikan source publik menjadi privat. Jangan unggah data manifest nyata, nomor kontainer operasional, data pelanggan, dokumen kampus yang bersifat privat, atau informasi identitas.
 
-## 3. Kunci perubahan branch utama
+## 4. Kunci perubahan branch utama
 
 Buka **Settings → Rules → Rulesets** (atau pengaturan branch protection yang tersedia), lalu buat aturan untuk branch default `main`:
 
@@ -29,9 +37,9 @@ Buka **Settings → Rules → Rulesets** (atau pengaturan branch protection yang
 - blokir force push dan penghapusan branch;
 - batasi bypass ruleset, termasuk oleh administrator, kecuali benar-benar dibutuhkan.
 
-Nama status check yang harus dipilih mengikuti nama job/run yang benar-benar muncul setelah workflow pertama kali berjalan. Jangan menandai nama status check yang belum pernah muncul sebagai sudah tervalidasi. Untuk repository pribadi yang hanya dikelola satu orang, aturan yang mewajibkan reviewer kedua dapat menghalangi merge; gunakan status check wajib dan jangan memberikan akses tulis kepada orang yang tidak dipercaya.
+Nama status check yang harus dipilih mengikuti nama job/run yang benar-benar muncul setelah workflow berjalan. Untuk repository individu, aturan yang mewajibkan reviewer kedua dapat menghalangi merge; gunakan status check wajib dan jangan memberi akses tulis kepada orang yang tidak dipercaya.
 
-## 4. Atur GitHub Actions dan perlindungan kode
+## 5. Atur GitHub Actions dan perlindungan kode
 
 Pada **Settings → Actions → General**:
 
@@ -48,11 +56,12 @@ Pada **Settings → Code security and analysis** atau **Security → Code securi
 - Secret scanning dan Push protection;
 - Code scanning / CodeQL;
 - Dependabot alerts;
-- Dependabot security updates.
+- Dependabot security updates;
+- private vulnerability reporting.
 
 Fitur yang tersedia dapat bergantung pada jenis repository, akun, organisasi, dan paket GitHub. Setelah konfigurasi, periksa tab **Security** dan **Actions** untuk memastikan scan benar-benar berjalan dan tidak hanya memiliki file konfigurasi.
 
-## 5. Pemeriksaan sebelum push
+## 6. Pemeriksaan sebelum push
 
 Dari folder repository lokal:
 
@@ -64,8 +73,6 @@ git ls-files
 
 Pastikan hanya source, dokumentasi publik, konfigurasi build, dan workflow yang memang ingin dipublikasikan yang masuk ke staging. Periksa juga file tersembunyi, `.vscode`, folder hasil build, arsip, dokumen tugas, hasil tangkapan layar, dan file lokal.
 
-Arsip ZIP yang diaudit tidak menyertakan folder `.git`. Karena itu audit ini tidak dapat memeriksa commit lama, branch lain, tag, stash, atau riwayat Git milik komputer Anda. Bila token/credential pernah masuk ke commit, menghapus file pada commit terbaru tidak cukup: segera revoke/rotate credential tersebut, lalu bersihkan riwayat repository sebelum menjadikannya publik.
-
-## 6. Batas jaminan
+## 7. Batas jaminan
 
 Tidak ada susunan folder, `.gitignore`, atau source C++ yang dapat menjamin akun/repository tidak akan pernah diambil alih. Risiko tersebut juga bergantung pada keamanan email pemulihan, perangkat, browser, sesi login, token, aplikasi OAuth, collaborator, pengaturan GitHub, dan kebiasaan pemilik repository. Gunakan pengamanan berlapis dan periksa aktivitas akun secara berkala.

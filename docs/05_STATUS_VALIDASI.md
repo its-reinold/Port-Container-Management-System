@@ -46,11 +46,26 @@
 
 Pemisahan modul hanya memindahkan implementasi metode ke file yang lebih spesifik; public API `Application`, aturan bisnis, MLL-00, dan BST dipertahankan.
 
+## Verifikasi GitHub Actions pada commit terbaru yang telah diperiksa
+
+**Commit:** `0f68998` — branch `main` — 11 Desember 2026 UTC.
+
+| Workflow/job | Hasil |
+|---|---|
+| Build and Test — Ubuntu | Success |
+| Build and Test — Windows | Success |
+| Build and Test — macOS Intel | Success |
+| CodeQL Security Analysis — Analyze C++ | Success |
+
+Tautan run:
+- [Build and Test](https://github.com/its-reinold/Port-Container-Management-System/actions/runs/48842150929)
+- [CodeQL Security Analysis](https://github.com/its-reinold/Port-Container-Management-System/actions/runs/48842151001)
+
+Status di atas hanya berlaku untuk commit `0f68998`. Setelah perubahan berikutnya digabungkan, periksa run baru yang menggunakan SHA terbaru. Keberhasilan proses CodeQL tidak dengan sendirinya menyatakan bahwa tidak ada alert atau seluruh kemungkinan kerentanan telah ditemukan.
+
 ## Batas verifikasi
 
 Build dan pengujian lokal yang tercantum di atas merupakan hasil pada lingkungan Linux dengan GCC 14.2.0 serta Clang 17.0.0. Hasil build Windows dan macOS harus dibaca dari job GitHub Actions, bukan disimpulkan dari build Linux.
-
-Workflow GitHub Actions CI dan CodeQL sudah dikonfigurasi untuk berjalan pada push/pull request. Status workflow bersifat spesifik terhadap commit: keberhasilan pada commit lama tidak otomatis memvalidasi perubahan pada commit atau branch baru. Sebelum menyatakan perubahan lulus, periksa seluruh job pada run yang menguji commit tersebut. Workflow yang berhasil juga bukan bukti bahwa semua kemungkinan bug atau kerentanan telah ditemukan.
 
 Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, bukan bukti bahwa semua kombinasi input bebas dari bug atau kerentanan. Jalankan ulang test pada komputer sendiri sebelum demo atau pengumpulan.
 
@@ -59,7 +74,7 @@ Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, buka
 - Seluruh field berat pada model kapal, kontainer, registri BST, dan rekap negara menggunakan `double`.
 - Input berat dipertahankan sebagai `double` tanpa narrowing cast ke `float`.
 - Batas simulasi per kontainer ditetapkan 30,0 ton; nilai di atasnya ditolak saat input.
-- Regresi presisi desimal menguji agregat 0.1 + 0.2 = 0.30 ton dan sisa 0.20 ton setelah pembongkaran 0.1 ton. Status hasil build/CI untuk perubahan ini dicatat setelah workflow branch selesai.
+- Regresi presisi desimal menguji agregat 0.1 + 0.2 = 0.30 ton dan sisa 0.20 ton setelah pembongkaran 0.1 ton.
 
 ## Validasi sisa berat positif kecil
 
@@ -67,4 +82,3 @@ Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, buka
 - Pembongkaran, penghapusan permanen, dan transshipment hanya menormalkan residu negatif kecil akibat pembulatan; residu positif kecil tetap disimpan.
 - Regression tests mencakup sisa 0.00003 ton pada tiga jalur transaksi, input positif `1e-50`, dan akumulasi 500 kontainer × 0.1 ton.
 - Self-test tambahan memeriksa pengelompokan pemilik/negara yang mengabaikan kapitalisasi ASCII dan spasi berlebih, urutan validasi ukuran kontainer, primitif penghapusan Parent, dan pemisahan menu referensi eksternal.
-- Hasil CI untuk perubahan ini akan dicatat setelah workflow branch selesai.

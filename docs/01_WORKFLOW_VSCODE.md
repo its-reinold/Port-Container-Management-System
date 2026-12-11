@@ -1,17 +1,45 @@
 # 01 — Workflow kerja di VS Code
 
-## A. Alur pengembangan
+## A. Persiapan compiler dan workspace
+
+Repository mendukung C++17 melalui GCC/MinGW, Clang, atau MSVC. Pilih satu compiler untuk satu folder build; jangan mencampur cache CMake dari compiler berbeda.
+
+### Windows dengan MSVC
+
+1. Install Visual Studio Build Tools 2022.
+2. Pada installer pilih workload **Desktop development with C++**.
+3. Pastikan komponen MSVC v143, Windows 10/11 SDK, dan CMake tools tersedia.
+4. Install CMake dan Visual Studio Code.
+5. Buka folder root repository di VS Code.
+
+Untuk mengunci generator Visual Studio 2022 pada konfigurasi pertama:
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DPORT_WARNINGS_AS_ERRORS=ON
+cmake --build build --config Debug --parallel 2
+ctest --test-dir build --build-config Debug --output-on-failure
+```
+
+Skrip `build.bat`, `run.bat`, dan `test.bat` juga mendukung output CMake multi-config. Untuk berpindah dari MinGW ke MSVC atau sebaliknya, hapus folder `build/` terlebih dahulu agar cache generator lama tidak dipakai kembali.
+
+### Windows dengan MinGW-w64
+
+Pastikan `g++`, `gdb`, dan `cmake` tersedia pada PATH. Jalankan `run.bat` untuk build dan menjalankan console, atau `test.bat` untuk self-test.
+
+### Linux / macOS
+
+Pastikan GCC atau Clang serta CMake tersedia pada PATH. Skrip `build.sh`, `run.sh`, `test.sh`, dan `sanitizer.sh` dapat digunakan langsung dari terminal.
+
+## B. Alur pengembangan
 
 ```text
-Ekstrak ZIP
-   ↓
 Open Folder di VS Code
    ↓
-Periksa compiler: g++ --version
+Pastikan compiler dan CMake tersedia
    ↓
-Build (Ctrl+Shift+B / run.bat / ./build.sh)
+Build (Ctrl+Shift+B / build.bat / ./build.sh)
    ↓
-Program berjalan di terminal
+Run Console (Run Task / run.bat / ./run.sh)
    ↓
 Pilih data demo atau data kosong
    ↓
@@ -22,7 +50,7 @@ Jalankan Audit MLL-BST (menu 14)
 Lakukan self-test otomatis (CMake/CTest)
 ```
 
-## B. Aliran data satu transaksi pemuatan
+## C. Aliran data satu transaksi pemuatan
 
 ```text
 Input kode kapal + nomor kontainer + isi muatan
@@ -46,10 +74,9 @@ Input kode kapal + nomor kontainer + isi muatan
       Tampilkan sisa kapasitas kapal
 ```
 
-Semua prasyarat diperiksa sebelum perubahan pointer dan agregat. Jika validasi
-atau alokasi gagal, transaksi ditolak dan struktur tidak diperbarui.
+Semua prasyarat diperiksa sebelum perubahan pointer dan agregat. Jika validasi atau alokasi gagal, transaksi ditolak dan struktur tidak diperbarui.
 
-## C. Aliran data pembongkaran
+## D. Aliran data pembongkaran
 
 ```text
 Input kode kapal + nomor kontainer
@@ -69,7 +96,7 @@ Input kode kapal + nomor kontainer
        Dealokasi Child, BST tetap ada
 ```
 
-## D. Aliran tracking lokal
+## E. Aliran tracking lokal
 
 ```text
 Nomor kontainer
@@ -85,18 +112,17 @@ Jika DIBONGKAR: tampilkan kapal terakhir
 Jika TERDAFTAR: belum mempunyai relasi kapal
 ```
 
-Tracking tersebut bukan integrasi real-time. Data eksternal Tracktainer/COSCO
-hanya dapat dilihat melalui tautan browser yang dicantumkan oleh aplikasi.
+Tracking tersebut bukan integrasi real-time. Data eksternal Tracktainer/COSCO hanya dapat dilihat melalui tautan browser yang dicantumkan oleh aplikasi.
 
-## E. File dan tanggung jawab
+## F. File dan tanggung jawab
 
 | File | Tanggung jawab |
 |---|---|
-| `include/models.hpp` | Deklarasi `InfoKapal`, `InfoKontainer`, `ElmKapal`, `ElmKontainer`, `ListKapal`, `InfoBST`, `NodeBST`, dan list bantu. |
-| `src/mll.cpp` | Operasi MLL-00, insert Parent/Child, pencarian, detach, traversal, cleanup. |
+| `include/models.hpp` | Deklarasi model Parent, Child, BST, dan list bantu. |
+| `src/mll.cpp` | Operasi MLL-00, insert Parent/Child, pencarian, detach, delete Parent, traversal, cleanup. |
 | `src/bst.cpp` | Registri BST, insert/search/delete tiga kasus, traversal, height, balance factor, cleanup. |
 | `src/validation.cpp` | Normalisasi teks, format nomor, check digit, konversi TEU. |
-| `src/input.cpp` | Pembacaan baris berbatas melalui `std::cin.get` dan validasi format angka. |
+| `src/input.cpp` | Pembacaan baris berbatas dan validasi format angka. |
 | `src/application.cpp` | Menu utama, lifecycle aplikasi, dan dispatch antarfitur. |
 | `src/application_ships.cpp` | Registrasi, penghapusan, dan statistik kapal. |
 | `src/application_containers.cpp` | Registrasi, muat/bongkar, tracking, dan penghapusan kontainer. |
@@ -106,16 +132,28 @@ hanya dapat dilihat melalui tautan browser yang dicantumkan oleh aplikasi.
 | `src/application_audit.cpp` | Data demo dan audit konsistensi MLL-BST. |
 | `src/application_internal.hpp` | Helper internal lintas translation unit; bukan API publik. |
 | `src/main.cpp` | Entry point dan lifecycle `Application`. |
-| `tests/self_test.cpp` | Pengujian otomatis ADT, validator, data demo dan audit. |
+| `tests/self_test.cpp` | Pengujian otomatis ADT, validator, data demo, dan audit. |
 
-## F. Workflow debug
+## G. Task VS Code
 
-1. Build melalui `Ctrl+Shift+B`.
-2. Buka tab **Run and Debug**.
-3. Pilih `Debug Port Console (GDB)`.
-4. Pasang breakpoint di `loadContainerInternal`, `unloadContainerInternal`,
-   `transshipment`, atau `runIntegrityAudit`.
-5. Tekan `F5`; gunakan terminal eksternal untuk memasukkan data.
+Konfigurasi workspace menyediakan tiga task:
 
-Pastikan debugger GDB tersedia pada PATH. Jika tidak, jalankan melalui terminal
-terlebih dahulu dan tetap gunakan breakpoint setelah konfigurasi debugger.
+- **Build Port Console** — menjalankan `build.sh` atau `build.bat`.
+- **Run Port Console** — menjalankan `run.sh` atau `run.bat` setelah build.
+- **Run Self Tests** — menjalankan `test.sh` atau `test.bat`.
+
+Pada Windows, task Run memanggil `run.bat`; skrip tersebut mendeteksi executable di `build\port_console.exe` atau `build\Debug\port_console.exe`.
+
+## H. Debugger VS Code
+
+Buka tab **Run and Debug**.
+
+| Compiler | Konfigurasi | Debugger |
+|---|---|---|
+| Visual Studio / MSVC | `Debug Port Console (MSVC)` | `cppvsdbg` |
+| MinGW-w64 / Linux GCC | `Debug Port Console (GDB)` | GDB |
+| macOS Clang | `Debug Port Console (GDB)` | LLDB melalui konfigurasi macOS |
+
+Untuk MSVC, executable yang digunakan adalah `build\Debug\port_console.exe`. Untuk MinGW single-config, executable berada di `build\port_console.exe`.
+
+Pasang breakpoint pada `loadContainerInternal`, `unloadContainerInternal`, `transshipment`, atau `runIntegrityAudit`, kemudian tekan `F5`. Pastikan compiler dan debugger yang sesuai sudah terpasang.

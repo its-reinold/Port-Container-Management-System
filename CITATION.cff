@@ -4,6 +4,7 @@ title: "Sistem Manajemen Bongkar Muat Kontainer Pelabuhan"
 version: 1.0.2
 date-released: 2026-12-11
 type: software
+license: MIT
+repository-code: "https://github.com/its-reinold/Port-Container-Management-System"
 authors:
-  - family-names: Haluk
-    given-names: "Reinold Efrat Ohena"
+  - name: "its-reinold"

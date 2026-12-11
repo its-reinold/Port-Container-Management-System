@@ -4,6 +4,11 @@ All notable project changes are documented here.
 
 ## Unreleased
 
+- Add the MIT License with SPDX identifier MIT and retain project attribution through the GitHub owner username rather than a full personal name.
+- Add dedicated VS Code tasks and debugger configurations for MSVC multi-config output and MinGW/GDB.
+- Align README and security/validation/publication documentation with the latest successful GitHub Actions runs.
+- Document the local Git history redaction procedure for old author/committer metadata; historical refs still require a coordinated rewrite and GitHub Support follow-up.
+
 - Store container and ship weights using `double` end-to-end to avoid float precision loss in load, unload, transshipment, and reports.
 - Set the educational per-container weight input limit to 30.0 tons and reject larger values before registry insertion.
 - Add regression tests for decimal weight accumulation, unload precision, and over-limit weight rejection.

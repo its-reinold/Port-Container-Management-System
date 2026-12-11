@@ -20,9 +20,9 @@
     {
       "label": "Run Port Console",
       "type": "shell",
-      "command": "${workspaceFolder}/build/port_console",
+      "command": "${workspaceFolder}/run.sh",
       "windows": {
-        "command": "${workspaceFolder}\\build\\port_console.exe"
+        "command": "${workspaceFolder}\\run.bat"
       },
       "dependsOn": "Build Port Console",
       "dependsOrder": "sequence",

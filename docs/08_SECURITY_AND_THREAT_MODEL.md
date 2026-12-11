@@ -2,9 +2,9 @@
 
 ## 1. Klasifikasi aplikasi
 
-Aplikasi ini adalah program console C++17 yang berjalan secara lokal untuk demonstrasi akademik. Tidak ada backend, akun pengguna, database, file data runtime, koneksi internet, API carrier, atau telemetri.
+Aplikasi ini adalah program console C++17 yang berjalan secara lokal untuk demonstrasi akademik. Tidak ada backend, akun pengguna aplikasi, database, file data runtime, koneksi internet, API carrier, atau telemetri.
 
-Karena tidak ada server dan tidak ada autentikasi, istilah "secure" di sini berarti menerapkan baseline defensive programming pada input, transaksi, struktur pointer, proses build, dan publikasi source. Ini bukan sertifikasi keamanan dan bukan jaminan bebas kerentanan.
+Karena tidak ada server dan tidak ada autentikasi aplikasi, istilah "secure" di sini berarti menerapkan baseline defensive programming pada input, transaksi, struktur pointer, proses build, dan publikasi source. Ini bukan sertifikasi keamanan dan bukan jaminan bebas kerentanan.
 
 ## 2. Aset yang perlu dilindungi
 
@@ -13,6 +13,7 @@ Karena tidak ada server dan tidak ada autentikasi, istilah "secure" di sini bera
 - Nilai `teuTerpakai` dan `totalBeratTon`.
 - Integritas source code dan dokumentasi saat dipublikasikan.
 - Privasi pemilik repository dan pihak lain: jangan memasukkan data pribadi/operasional.
+- Identitas atribusi proyek: gunakan akun `its-reinold`; jangan menambahkan nama lengkap pribadi jika tidak diperlukan.
 
 ## 3. Ancaman dan kontrol
 
@@ -28,8 +29,9 @@ Karena tidak ada server dan tidak ada autentikasi, istilah "secure" di sini bera
 | Agregat tidak konsisten | Pre-check transaksi dan audit MLL-BST | Audit tidak menggantikan code review dan test coverage penuh |
 | Kedalaman BST terlalu besar | Batas registri 500 node dan diagnostik imbalance | BST tetap dapat miring; tidak self-balancing |
 | Kebocoran memori pointer | Destructor, cleanup MLL/BST, ownership tunggal, sanitizer tests | Raw pointers memerlukan kehati-hatian saat fitur dikembangkan |
-| Rahasia ikut terunggah | `.gitignore`, checklist publikasi, CodeQL/CI workflow | Secret scanning/push protection harus diaktifkan pada GitHub bila tersedia |
-| Bug masuk melalui perubahan | Self-test, CI lintas OS, CodeQL workflow | Workflow baru memberikan hasil setelah dijalankan di repository GitHub |
+| Rahasia ikut terunggah | `.gitignore`, checklist publikasi, CodeQL/CI workflow | Secret scanning/push protection harus diperiksa/diaktifkan pada GitHub bila tersedia |
+| Bug masuk melalui perubahan | Self-test, CI lintas OS, CodeQL workflow | Hasil hanya berlaku pada commit yang benar-benar diuji |
+| Identitas pribadi di metadata | CITATION dan copyright memakai username `its-reinold` | Riwayat commit lama harus ditangani terpisah melalui history rewrite |
 
 ## 4. Aturan transaksi
 
@@ -45,7 +47,9 @@ Menu audit memeriksa pointer first/last, kode kapal unik, validitas Child, jumla
 - Data runtime hanya berada dalam memori proses.
 - Program tidak meminta atau menyimpan NIM, alamat, nomor telepon, password, API key, token, atau email.
 - Jangan memasukkan nomor kontainer operasional, nama pelanggan, dokumen pengapalan, atau data rahasia.
-- Jangan mengunggah PDF komentar/nilai dosen atau laporan akademik yang tidak dimaksudkan untuk publik ke repository.
+- Jangan mengunggah PDF komentar/nilai dosen atau laporan akademik yang tidak dimaksudkan untuk publik.
+- Metadata atribusi saat ini menggunakan akun proyek `its-reinold`, bukan nama lengkap pribadi.
+- Email author yang terlanjur tercatat pada commit historis tidak dihapus hanya dengan mengubah README atau file sitasi terbaru. Periksa [panduan redaksi riwayat Git](13_PANDUAN_REDAKSI_RIWAYAT_GIT.md).
 
 ## 6. GitHub dan supply chain
 
@@ -56,8 +60,11 @@ Project menyiapkan:
 - Dependabot untuk pembaruan GitHub Actions.
 - `.gitignore` untuk output build, credential umum, file lokal, log, dan database.
 - `SECURITY.md` untuk pelaporan kerentanan.
+- MIT License pada file root `LICENSE`.
 
-Workflow tersebut belum menghasilkan status CI atau CodeQL sampai repository di-push dan Actions dijalankan. Pengaturan Secret Scanning, push protection, branch protection, dan Dependabot alerts harus diaktifkan melalui pengaturan GitHub apabila tersedia.
+Workflow CI dan CodeQL berhasil pada commit `0f68998` di branch `main` (11 Desember 2026 UTC). Hasil tersebut harus dibedakan dari hasil untuk commit berikutnya. Keberhasilan workflow tidak menyatakan bahwa semua alert atau kerentanan sudah tidak ada.
+
+Pengaturan Secret Scanning, Push Protection, branch protection, private vulnerability reporting, dan Dependabot alerts harus diperiksa/diaktifkan melalui Settings GitHub bila tersedia. Hasil pengaturan akun tidak dapat disimpulkan dari source code.
 
 ## 7. Penggunaan yang tidak didukung
 

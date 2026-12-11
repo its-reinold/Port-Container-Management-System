@@ -15,6 +15,7 @@
 | IDE | Visual Studio Code dengan ekstensi Microsoft C/C++ |
 | Dependensi runtime | Tidak ada dependensi pihak ketiga |
 | Persistensi | Tidak ada; data dibersihkan saat aplikasi ditutup |
+| Lisensi | MIT License — SPDX: `MIT` |
 
 ## Alur arsitektur
 
@@ -61,6 +62,7 @@ Port-Container-Management-System/
 │   └── validation.cpp             # Validasi dan normalisasi
 ├── tests/                         # Self-test otomatis
 ├── CMakeLists.txt
+├── LICENSE                        # MIT License
 ├── README.md
 ├── SECURITY.md
 ├── CONTRIBUTING.md
@@ -147,11 +149,12 @@ Nomor kontainer diperiksa sebagai pola 11 karakter dan check digit ISO 6346. Pem
 
 ## Cara menjalankan
 
-### Windows
+### Windows — MSVC (Visual Studio Build Tools)
 
-1. Instal CMake dan compiler C++17 (MinGW-w64/MSYS2 atau Visual Studio Build Tools).
-2. Ekstrak repository dan buka folder root di VS Code.
-3. Jalankan di terminal PowerShell:
+1. Instal **Visual Studio Build Tools 2022** dengan workload **Desktop development with C++**. Pastikan MSVC v143, Windows SDK, dan CMake tools tersedia.
+2. Instal CMake dan Visual Studio Code.
+3. Buka folder repository sebagai workspace di VS Code.
+4. Dari terminal PowerShell, build dan jalankan:
 
 ```powershell
 .\run.bat
@@ -162,6 +165,24 @@ Untuk pengujian otomatis:
 ```powershell
 .\test.bat
 ```
+
+Skrip build menggunakan konfigurasi `Debug` dan mendukung lokasi executable CMake single-config maupun Visual Studio multi-config (`build\Debug\port_console.exe`).
+
+Untuk memilih generator MSVC secara eksplisit pada konfigurasi awal:
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DPORT_WARNINGS_AS_ERRORS=ON
+cmake --build build --config Debug --parallel 2
+ctest --test-dir build --build-config Debug --output-on-failure
+```
+
+Jika beralih dari MinGW ke MSVC atau sebaliknya, hapus folder `build/` terlebih dahulu karena CMake menyimpan pilihan generator/compiler di cache. Folder tersebut di-ignore dan akan dibuat ulang.
+
+**Debug MSVC:** buka Run and Debug, pilih `Debug Port Console (MSVC)`, lalu tekan `F5`. Konfigurasi ini memakai debugger Visual Studio (`cppvsdbg`) dan output `build\Debug\port_console.exe`.
+
+### Windows — MinGW-w64
+
+Pastikan MinGW-w64/MSYS2 dan CMake tersedia pada PATH. Jalankan `run.bat` atau `test.bat`. Untuk debugging pilih `Debug Port Console (GDB)` dan pastikan GDB tersedia pada PATH.
 
 ### Linux / macOS
 
@@ -183,7 +204,7 @@ Jalankan self-test:
 - `Ctrl + Shift + B`: Build Port Console.
 - `Terminal → Run Task → Run Port Console`: build lalu jalankan aplikasi.
 - `Terminal → Run Task → Run Self Tests`: jalankan CMake/CTest.
-- `F5`: debug dengan GDB (MinGW/Linux) atau LLDB (macOS), sesuai konfigurasi yang tersedia.
+- `F5`: pilih konfigurasi debugger yang sesuai dengan compiler: MSVC (`cppvsdbg`), MinGW/Linux (GDB), atau macOS (LLDB).
 
 ## Data demo
 
@@ -199,12 +220,20 @@ Semua nama kapal, negara, pemilik, dan data transaksi pada demo merupakan ilustr
 
 ## Build dan pengujian
 
-Perintah CMake yang setara:
+Perintah CMake untuk GCC/Clang single-config:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DPORT_WARNINGS_AS_ERRORS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
+```
+
+Untuk Visual Studio multi-config, sertakan konfigurasi:
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DPORT_WARNINGS_AS_ERRORS=ON
+cmake --build build --config Debug --parallel 2
+ctest --test-dir build --build-config Debug --output-on-failure
 ```
 
 AddressSanitizer dan UndefinedBehaviorSanitizer pada GCC/Clang yang mendukung:
@@ -226,7 +255,7 @@ Proyek ini menerapkan baseline defensive programming untuk demonstrasi lokal, bu
 - Jumlah node dan rentang berat dibatasi untuk mengurangi risiko penggunaan memori dan overflow numerik.
 - Transaksi memvalidasi status, relasi, kapasitas, dan agregat sebelum perubahan struktur.
 - Menu audit memeriksa invariants MLL-BST dan konsistensi agregat.
-- GitHub Actions CI dan CodeQL dijalankan melalui push/pull request. Periksa hasil untuk commit yang tepat pada tab Actions; keberhasilan satu commit tidak otomatis membuktikan commit lain bebas masalah.
+- GitHub Actions CI dan CodeQL telah berhasil dijalankan pada commit `0f68998` di branch `main`. Periksa hasil untuk commit yang tepat; keberhasilan satu commit tidak otomatis membuktikan commit lain bebas masalah.
 
 Baca [`SECURITY.md`](SECURITY.md), [`docs/08_SECURITY_AND_THREAT_MODEL.md`](docs/08_SECURITY_AND_THREAT_MODEL.md), [`docs/09_GITHUB_ACCOUNT_AND_REPOSITORY_HARDENING.md`](docs/09_GITHUB_ACCOUNT_AND_REPOSITORY_HARDENING.md), dan [`docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md`](docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md). Tidak ada jaminan aplikasi bebas bug. Jangan gunakan untuk keputusan operasional atau data rahasia.
 
@@ -238,11 +267,13 @@ Baca [`SECURITY.md`](SECURITY.md), [`docs/08_SECURITY_AND_THREAT_MODEL.md`](docs
 
 Rujukan balanced trees menjadi konteks analisis bentuk BST; struktur utama tetap BST biasa sesuai rancangan. Rujukan Tracktainer digunakan sebagai konteks pelacakan eksternal, tetapi program ini tidak melakukan query ke Tracktainer/COSCO.
 
-## Persiapan publikasi GitHub
+## Lisensi dan kepemilikan
 
-Ikuti [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GITHUB_PUBLICATION_CHECKLIST.md) untuk memeriksa pengaturan publikasi. GitHub Actions CI dan CodeQL berjalan melalui workflow repository; status harus diperiksa pada commit yang tepat. Keberadaan workflow tidak otomatis membuktikan seluruh pengaturan keamanan akun/repository telah diaktifkan.
+Proyek ini menggunakan **MIT License**. Pemberitahuan copyright repository menggunakan identitas pemilik GitHub `its-reinold`; nama lengkap pribadi tidak dicantumkan pada metadata sitasi. Baca [LICENSE](LICENSE) dan [LICENSE_POLICY.md](LICENSE_POLICY.md) untuk hak penggunaan ulang dan ketentuan atribusi.
 
-**Lisensi:** belum ada lisensi open-source yang dipilih. Baca [`LICENSE_POLICY.md`](LICENSE_POLICY.md); jangan menganggap kode di repository publik otomatis bebas digunakan ulang.
+## Publikasi dan pemeliharaan repository
+
+Repository ini sudah bersifat Public. Gunakan [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GITHUB_PUBLICATION_CHECKLIST.md) sebagai checklist pemeliharaan berkelanjutan, bukan sebagai instruksi awal untuk mengubah visibility. Pemeriksaan pengaturan akun, token, collaborator, branch protection, dan fitur keamanan GitHub tetap perlu dilakukan dari Settings.
 
 ## Dokumentasi
 
@@ -257,4 +288,5 @@ Ikuti [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GITHUB_PUBLICATION_CHE
 - [`docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md`](docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md)
 - [`docs/11_PETA_FITUR_SARAN_EKSPLORASI.md`](docs/11_PETA_FITUR_SARAN_EKSPLORASI.md)
 - [`docs/12_CATATAN_RIWAYAT_PENGEMBANGAN.md`](docs/12_CATATAN_RIWAYAT_PENGEMBANGAN.md)
+- [`docs/13_PANDUAN_REDAKSI_RIWAYAT_GIT.md`](docs/13_PANDUAN_REDAKSI_RIWAYAT_GIT.md)
 - [`CHANGELOG.md`](CHANGELOG.md)
