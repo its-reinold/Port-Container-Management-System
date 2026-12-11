@@ -181,6 +181,78 @@ void testMLL() {
     assert(list.first == nullptr && list.last == nullptr);
 }
 
+void testDeleteKapalPrimitive() {
+    ListKapal list{};
+    createListKapal(list);
+
+    ElmKapal* first = createElmKapal(InfoKapal{"KPL-A", "Kapal A", "Indonesia", 5, 0, 0.0});
+    ElmKapal* middle = createElmKapal(InfoKapal{"KPL-B", "Kapal B", "Indonesia", 5, 0, 0.0});
+    ElmKapal* last = createElmKapal(InfoKapal{"KPL-C", "Kapal C", "Indonesia", 5, 0, 0.0});
+    assert(first != nullptr && middle != nullptr && last != nullptr);
+    assert(insertLastKapal(list, first));
+    assert(insertLastKapal(list, middle));
+    assert(insertLastKapal(list, last));
+
+    ElmKontainer* child = createElmKontainer(InfoKontainer{"MSKU1234565", 20, "Muatan", 10.0, "Pemilik"});
+    assert(child != nullptr);
+    assert(insertFirstKontainer(middle, child));
+    assert(!deleteKapal(list, "KPL-B"));
+    assert(list.first == first && list.last == last);
+    assert(middle->firstKontainer == child);
+
+    ElmKontainer* detached = detachKontainer(middle, "MSKU1234565");
+    assert(detached == child);
+    delete detached;
+
+    assert(deleteKapal(list, "KPL-B"));
+    assert(list.first == first && list.last == last);
+    assert(first->next == last);
+    assert(deleteKapal(list, "KPL-A"));
+    assert(list.first == last && list.last == last);
+    assert(deleteKapal(list, "KPL-C"));
+    assert(list.first == nullptr && list.last == nullptr);
+    assert(!deleteKapal(list, "KPL-C"));
+    clearListKapal(list);
+}
+
+void testCaseInsensitiveOwnerAndCountryGrouping() {
+    const std::string transcript = runInputSession(
+        "2\n"
+        "1\nKPL-ID-1\nKapal A\nIndonesia\n5\n"
+        "1\nKPL-ID-2\nKapal B\nindonesia\n5\n"
+        "1\nKPL-ID-3\nKapal C\n  INDONESIA   \n5\n"
+        "2\nMSKU1234565\n20\n10\nPT Samudra\n"
+        "2\nCMAU1122332\n20\n10\npt samudra\n"
+        "2\nTGHU7654320\n20\n10\nPT   Samudra\n"
+        "7\n"
+        "9\n"
+        "0\n");
+    assert(transcript.find("PT Samudra | 3 kontainer") != std::string::npos);
+    assert(transcript.find("Belum ada muatan aktif pada kapal yang terdaftar.") != std::string::npos);
+    assert(countOccurrences(transcript, "Indonesia | Kapal: 3 | Berat aktif: 0.00 ton") == 1U);
+}
+
+void testContainerSizeRejectedBeforeOtherDetails() {
+    const std::string transcript = runInputSession(
+        "2\n"
+        "2\nMSKU1234565\n30\n20\n10\nPT Samudra\n"
+        "0\n");
+    const std::size_t rejection = transcript.find("ukuran harus tepat 20 atau 40 kaki");
+    const std::size_t weightPrompt = transcript.find("Berat kontainer (ton");
+    const std::size_t ownerPrompt = transcript.find("Nama pemilik:");
+    assert(rejection != std::string::npos);
+    assert(weightPrompt != std::string::npos && weightPrompt > rejection);
+    assert(ownerPrompt != std::string::npos && ownerPrompt > weightPrompt);
+    assert(transcript.find("Kontainer berhasil didaftarkan ke BST") != std::string::npos);
+}
+
+void testExternalReferenceMenuIsSeparate() {
+    const std::string transcript = runInputSession("2\n15\n0\n");
+    assert(transcript.find("REFERENSI PELACAKAN EKSTERNAL") != std::string::npos);
+    assert(transcript.find("Masukkan nomor kontainer untuk pelacakan") == std::string::npos);
+    assert(transcript.find("tidak mengirim request API") != std::string::npos);
+}
+
 void testUnbalancedDiagnostics() {
     NodeBST* root = nullptr;
     assert(insertNodeBST(root, makeInfo("CMAU1122332")));
@@ -417,6 +489,7 @@ int main() {
     testSmallPositiveDoubleInput();
     testBST();
     testMLL();
+    testDeleteKapalPrimitive();
     testUnbalancedDiagnostics();
     testDemoAndAudit();
     testInteractiveWorkflow();
@@ -427,6 +500,9 @@ int main() {
     testTinyPositiveResidualAfterTransshipment();
     testTinyPositiveResidualAfterPermanentDelete();
     testManyDecimalWeightAggregates();
+    testCaseInsensitiveOwnerAndCountryGrouping();
+    testContainerSizeRejectedBeforeOtherDetails();
+    testExternalReferenceMenuIsSeparate();
     std::cout << "ALL SELF-TESTS PASSED\n";
     return 0;
 }
