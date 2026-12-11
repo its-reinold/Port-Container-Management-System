@@ -105,8 +105,14 @@ bool Application::runIntegrityAudit(std::ostream& output) const {
             child = child->next;
         }
 
+        double weightScale = std::fabs(calculatedWeight);
+        const double storedWeightMagnitude = std::fabs(ship->info.totalBeratTon);
+        if (storedWeightMagnitude > weightScale) {
+            weightScale = storedWeightMagnitude;
+        }
+        const double weightTolerance = (weightScale < 1.0) ? 1e-12 : weightScale * 1e-14;
         if (calculatedTEU != ship->info.teuTerpakai ||
-            !hampirSama(calculatedWeight, ship->info.totalBeratTon)) {
+            !hampirSama(calculatedWeight, ship->info.totalBeratTon, weightTolerance)) {
             output << "[ERROR] Agregat kapal " << ship->info.kodeKapal
                    << " tidak cocok dengan hasil traversal Child.\n";
             valid = false;

@@ -187,7 +187,7 @@ bool Application::unloadContainerInternal(const std::string& shipCode,
                    !isPositiveFinite(child->info.beratTon) ||
                    child->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
                    !std::isfinite(ship->info.totalBeratTon) ||
-                   ship->info.totalBeratTon + 0.0001 < child->info.beratTon) {
+                   ship->info.totalBeratTon + WEIGHT_ROUNDING_TOLERANCE_TON < child->info.beratTon) {
             valid = false;
             message = "Agregat TEU/berat kapal tidak cukup untuk pembongkaran; audit diperlukan.";
         } else {
@@ -199,7 +199,8 @@ bool Application::unloadContainerInternal(const std::string& shipCode,
                 const int required = kebutuhanTEU(detached->info.ukuranKaki);
                 ship->info.teuTerpakai -= required;
                 ship->info.totalBeratTon -= detached->info.beratTon;
-                if (std::fabs(ship->info.totalBeratTon) < 0.0001) {
+                if (ship->info.totalBeratTon < 0.0 &&
+                    ship->info.totalBeratTon > -WEIGHT_ROUNDING_TOLERANCE_TON) {
                     ship->info.totalBeratTon = 0.0;
                 }
                 record->info.status = StatusKontainer::DIBONGKAR;
@@ -328,7 +329,7 @@ void Application::permanentDeleteContainer(bool& running) {
                                !isPositiveFinite(activeChild->info.beratTon) ||
                                activeChild->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
                                !std::isfinite(ownerShip->info.totalBeratTon) ||
-                               ownerShip->info.totalBeratTon + 0.0001 < activeChild->info.beratTon) {
+                               ownerShip->info.totalBeratTon + WEIGHT_ROUNDING_TOLERANCE_TON < activeChild->info.beratTon) {
                         ready = false;
                         std::cout << "Dibatalkan: agregat kapal tidak konsisten; audit diperlukan.\n";
                     }
@@ -343,7 +344,8 @@ void Application::permanentDeleteContainer(bool& running) {
                         if (detached != nullptr) {
                             ownerShip->info.teuTerpakai -= kebutuhanTEU(detached->info.ukuranKaki);
                             ownerShip->info.totalBeratTon -= detached->info.beratTon;
-                            if (std::fabs(ownerShip->info.totalBeratTon) < 0.0001) {
+                            if (ownerShip->info.totalBeratTon < 0.0 &&
+                                ownerShip->info.totalBeratTon > -WEIGHT_ROUNDING_TOLERANCE_TON) {
                                 ownerShip->info.totalBeratTon = 0.0;
                             }
                             delete detached;

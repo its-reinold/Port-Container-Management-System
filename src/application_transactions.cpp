@@ -56,7 +56,7 @@ void Application::transshipment(bool& running) {
                     record->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
                     source->info.teuTerpakai < required ||
                     !std::isfinite(source->info.totalBeratTon) ||
-                    source->info.totalBeratTon + 0.0001 < record->info.beratTon) {
+                    source->info.totalBeratTon + WEIGHT_ROUNDING_TOLERANCE_TON < record->info.beratTon) {
                     valid = false;
                     message = "Agregat kapal asal tidak konsisten; transshipment dibatalkan.";
                 } else if (destination->info.teuTerpakai < 0 || destination->info.kapasitasTEU <= 0 ||
@@ -82,7 +82,8 @@ void Application::transshipment(bool& running) {
                     const int required = kebutuhanTEU(moved->info.ukuranKaki);
                     source->info.teuTerpakai -= required;
                     source->info.totalBeratTon -= moved->info.beratTon;
-                    if (std::fabs(source->info.totalBeratTon) < 0.0001) {
+                    if (source->info.totalBeratTon < 0.0 &&
+                        source->info.totalBeratTon > -WEIGHT_ROUNDING_TOLERANCE_TON) {
                         source->info.totalBeratTon = 0.0;
                     }
                     if (insertFirstKontainer(destination, moved)) {
