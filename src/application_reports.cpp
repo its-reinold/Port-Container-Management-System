@@ -31,6 +31,8 @@ void Application::showRequiredReports() const {
     }
     if (!hasShip) {
         std::cout << "Belum ada kapal.\n";
+    } else if (maximumWeight <= 0.0) {
+        std::cout << "Belum ada muatan aktif pada kapal yang terdaftar.\n";
     } else {
         ship = daftarKapal_.first;
         while (ship != nullptr) {
