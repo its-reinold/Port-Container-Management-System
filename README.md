@@ -12,7 +12,7 @@
 | Arsitektur | Multi-file; header dan implementasi terpisah |
 | Struktur data | MLL-00 dan BST biasa (tidak self-balancing) |
 | Build | CMake dengan GCC/MinGW, Clang, atau MSVC |
-| IDE | Visual Studio Code dengan ekstensi Microsoft C/C++ |
+| IDE | Visual Studio Code dengan ekstensi Microsoft C/C++ dan CMake Tools |
 | Dependensi runtime | Tidak ada dependensi pihak ketiga |
 | Persistensi | Tidak ada; data dibersihkan saat aplikasi ditutup |
 | Lisensi | MIT License — SPDX: `MIT` |
@@ -152,7 +152,7 @@ Nomor kontainer diperiksa sebagai pola 11 karakter dan check digit ISO 6346. Pem
 ### Windows — MSVC (Visual Studio Build Tools)
 
 1. Instal **Visual Studio Build Tools 2022** dengan workload **Desktop development with C++**. Pastikan MSVC v143, Windows SDK, dan CMake tools tersedia.
-2. Instal CMake dan Visual Studio Code.
+2. Instal CMake, Visual Studio Code, serta ekstensi **Microsoft C/C++** dan **CMake Tools** yang direkomendasikan workspace.
 3. Buka folder repository sebagai workspace di VS Code.
 4. Dari terminal PowerShell, build dan jalankan:
 
@@ -176,7 +176,7 @@ cmake --build build --config Debug --parallel 2
 ctest --test-dir build --build-config Debug --output-on-failure
 ```
 
-Jika beralih dari MinGW ke MSVC atau sebaliknya, hapus folder `build/` terlebih dahulu karena CMake menyimpan pilihan generator/compiler di cache. Folder tersebut di-ignore dan akan dibuat ulang.
+Jika beralih dari MinGW ke MSVC atau sebaliknya, hapus folder `build/` terlebih dahulu karena CMake menyimpan pilihan generator/compiler di cache. Folder tersebut di-ignore dan akan dibuat ulang. Pilih konfigurasi IntelliSense `Windows-MSVC` melalui **C/C++: Select IntelliSense Configuration**.
 
 **Debug MSVC:** buka Run and Debug, pilih `Debug Port Console (MSVC)`, lalu tekan `F5`. Konfigurasi ini memakai debugger Visual Studio (`cppvsdbg`) dan output `build\Debug\port_console.exe`.
 
