@@ -8,6 +8,7 @@ All notable project changes are documented here.
 - Set the educational per-container weight input limit to 30.0 tons and reject larger values before registry insertion.
 - Add regression tests for decimal weight accumulation, unload precision, and over-limit weight rejection.
 - Preserve small positive residual weight during unload, permanent deletion, and transshipment; tighten scale-aware aggregate audit tolerance and test 500 decimal-weight containers.
+- Route macOS CI to the explicit `macos-15-intel` hosted runner to avoid relying on the capacity-constrained ARM64 `macos-latest` pool.
 
 ## 1.0.2 — 2026-12-11
 
