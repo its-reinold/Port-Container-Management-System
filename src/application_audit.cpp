@@ -105,7 +105,7 @@ bool Application::runIntegrityAudit(std::ostream& output) const {
         }
 
         if (calculatedTEU != ship->info.teuTerpakai ||
-            !hampirSama(calculatedWeight, ship->info.totalBeratTon)) {
+            !hampirSama(calculatedWeight, ship->info.totalBeratTon, 1e-9)) {
             output << "[ERROR] Agregat kapal " << ship->info.kodeKapal
                    << " tidak cocok dengan hasil traversal Child.\n";
             valid = false;
