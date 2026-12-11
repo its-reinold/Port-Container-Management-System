@@ -1,10 +1,22 @@
 # 12 — Catatan riwayat repository dan konvensi commit
 
-## 1. Cara membaca riwayat yang tersedia
+## 1. Fakta riwayat yang dapat diverifikasi
 
-Riwayat GitHub mencatat commit yang benar-benar dikirim ke repository, bukan seluruh sesi pengembangan lokal. Riwayat yang tersedia memperlihatkan satu commit awal yang sangat ringkas, kemudian snapshot proyek yang lebih lengkap masuk sebagai perubahan terkonsolidasi. Sesudah itu terdapat commit terpisah untuk refactor struktur, perapian dokumentasi/pembaca input, dan perbaikan presisi berat.
+Riwayat GitHub menunjukkan bahwa repository dimulai dengan satu commit yang hanya menambahkan README ringkas. Setelah itu, sebagian besar fondasi proyek masuk sebagai satu perubahan besar. Karena itu, riwayat remote yang tersedia memang tidak merekam seluruh tahapan pengerjaan sebelum snapshot besar tersebut dipublikasikan.
 
-Dengan demikian, riwayat remote tidak merekam setiap tahap yang mungkin dikerjakan sebelum source dipublikasikan. Riwayat tersebut juga tidak cukup untuk menyimpulkan durasi, urutan harian, atau jumlah sesi pengembangan lokal.
+| Commit | Perubahan yang tercatat | Bukti pada riwayat |
+|---|---|---|
+| `71816c7` | Commit awal | 1 file, README, 2 baris ditambahkan |
+| `31fe6c5` | Commit berjudul `Refactor modular application structure and harden repository` | 57 file berubah, 4.318 penambahan dan 2 penghapusan; sebagian besar source, struktur proyek, dokumentasi, konfigurasi build, workflow, dan tes masuk pada commit ini |
+| `4ba14b6` | Perapian spasi dokumentasi rujukan BST | 1 file, 1 penambahan dan 1 penghapusan |
+| `1fbd447` | Menjaga assertion self-test aktif pada build Release | 1 file, 3 penambahan |
+| `72e3b4b` | Menyamakan penjelasan pembaca input dengan implementasi | 1 file, 1 penambahan dan 1 penghapusan |
+| `f1e6216` | Merge pull request #1 | Menggabungkan perubahan proyek besar; statistik merge mencakup 57 file dan tidak boleh dihitung sebagai pekerjaan tambahan yang terpisah dari commit di dalam pull request |
+| `66bbded` | Menjaga presisi berat dengan `double` | 13 file, 86 penambahan dan 36 penghapusan |
+| `350782f` | Menjaga sisa berat positif kecil dan toleransi agregat | 9 file, 158 penambahan dan 9 penghapusan |
+
+Dengan demikian, deskripsi yang paling akurat adalah: commit awal hanya berisi README; fondasi aplikasi dan sebagian besar berkas masuk sekaligus pada commit besar; kemudian ada beberapa commit perbaikan dan penguatan yang lebih terfokus. Judul commit besar menyebut refactor, tetapi statistik dan daftar berkas menunjukkan bahwa commit tersebut juga merupakan snapshot utama implementasi proyek yang tersedia pada remote.
+
 
 ## 2. Batas klaim
 
