@@ -93,9 +93,9 @@ void Application::deleteShip(bool& running) {
                 target->info.totalBeratTon = 0.0;
 
                 if (deleteKapal(daftarKapal_, code)) {
-                    std::cout << "Kapal dihapus. Metadata BST dipertahankan dengan status DIBONGKAR.\\n";
+                    std::cout << "Kapal dihapus. Metadata BST dipertahankan dengan status DIBONGKAR.\n";
                 } else {
-                    std::cout << "Kapal tidak dapat dihapus dari MLL. Periksa apakah Parent masih memiliki Child.\\n";
+                    std::cout << "Kapal tidak dapat dihapus dari MLL. Periksa apakah Parent masih memiliki Child.\n";
                 }
             }
         } else {
