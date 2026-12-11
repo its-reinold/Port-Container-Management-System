@@ -63,7 +63,7 @@ void Application::printMainMenu() const {
     std::cout << "12. Hapus kapal (auto-unload)\n";
     std::cout << "13. Statistik MLL\n";
     std::cout << "14. Audit konsistensi MLL-BST\n";
-    std::cout << "15. Pusat tracking lokal + referensi COSCO\n";
+    std::cout << "15. Referensi pelacakan eksternal (COSCO/Tracktainer)\n";
     std::cout << " 0. Keluar\n";
     printLine();
 }
@@ -129,12 +129,10 @@ void Application::handleMenuChoice(int choice, bool& running) {
             std::cout << "Audit selesai: temukan dan perbaiki ketidaksesuaian yang dilaporkan.\n";
         }
     } else if (choice == 15) {
-        trackContainer(running);
-        if (running) {
-            std::cout << "Referensi pelacakan eksternal (buka melalui browser):\n";
-            std::cout << "https://tracktainer.com/id/cosco-container-tracking\n";
-            std::cout << "Catatan: aplikasi ini tidak mengambil data real-time dari Tracktainer/COSCO.\n";
-        }
+        std::cout << "\nREFERENSI PELACAKAN EKSTERNAL\n";
+        std::cout << "Tracktainer/COSCO: https://tracktainer.com/id/cosco-container-tracking\n";
+        std::cout << "Buka tautan secara manual melalui browser.\n";
+        std::cout << "Batasan: aplikasi tidak mengirim request API atau mengambil status real-time.\n";
     } else if (choice == 0) {
         running = false;
     }
