@@ -9,6 +9,7 @@
 #undef NDEBUG
 #endif
 #include <cassert>
+#include <cmath>
 #include <iostream>
 #include <limits>
 #include <sstream>
@@ -405,6 +406,408 @@ std::size_t countOccurrences(const std::string& text, const std::string& value) 
         position += value.size();
     }
     return count;
+}
+
+std::string runExistingApplication(Application& app, const std::string& input) {
+    std::istringstream source(input);
+    std::ostringstream output;
+    {
+        CinRedirect inputRedirect(source);
+        CoutRedirect outputRedirect(output);
+        app.run();
+    }
+    return output.str();
+}
+
+void loadDemoForApplicationTest(Application& app) {
+    std::ostringstream setupOutput;
+    assert(app.loadDemoData(setupOutput));
+}
+
+void addUnloadedTestContainer(Application& app) {
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+    const InfoBST info{
+        "CSQU3054383", 20, 1.0, "PT Uji", StatusKontainer::TERDAFTAR, ""};
+    assert(insertNodeBST(registry, info));
+}
+
+void testLoadRejectsParentAggregateMismatch(bool corruptWeight) {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+    loadDemoForApplicationTest(app);
+    addUnloadedTestContainer(app);
+
+    ElmKapal* ship = findKapal(ships, "KPL-001");
+    NodeBST* record = findNodeBST(registry, "CSQU3054383");
+    assert(ship != nullptr && record != nullptr);
+    ElmKontainer* const originalChild = ship->firstKontainer;
+    const int originalTEU = corruptWeight ? ship->info.teuTerpakai : ship->info.teuTerpakai + 1;
+    const double originalWeight = corruptWeight ? ship->info.totalBeratTon + 1.0 : ship->info.totalBeratTon;
+    const StatusKontainer originalStatus = record->info.status;
+    if (corruptWeight) {
+        ship->info.totalBeratTon = originalWeight;
+    } else {
+        ship->info.teuTerpakai = originalTEU;
+    }
+    assert(mllVerifyAllOwnership(ships));
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+
+    const std::string transcript = runExistingApplication(
+        app, "2\n3\nKPL-001\nCSQU3054383\nMuatan uji\n0\n");
+    assert(transcript.find("Pemuatan dibatalkan: preflight integritas ownership MLL") == std::string::npos);
+    assert(transcript.find("Agregat TEU/berat kapal tujuan tidak sinkron dengan hasil traversal Child") !=
+           std::string::npos);
+    assert(ship->firstKontainer == originalChild);
+    assert(ship->info.teuTerpakai == originalTEU);
+    assert(ship->info.totalBeratTon == originalWeight);
+    assert(record->info.status == originalStatus);
+    assert(findNodeBST(registry, "CSQU3054383") == record);
+}
+
+void testUnloadRejectsParentAggregateMismatch(bool corruptWeight) {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+    loadDemoForApplicationTest(app);
+
+    ElmKapal* ship = findKapal(ships, "KPL-001");
+    NodeBST* record = findNodeBST(registry, "MSKU1234565");
+    assert(ship != nullptr && record != nullptr);
+    ElmKontainer* const originalFirstChild = ship->firstKontainer;
+    ElmKontainer* const targetChild = findKontainer(ship, "MSKU1234565");
+    assert(targetChild != nullptr);
+    const int originalTEU = corruptWeight ? ship->info.teuTerpakai : ship->info.teuTerpakai + 1;
+    const double originalWeight = corruptWeight ? ship->info.totalBeratTon + 1.0 : ship->info.totalBeratTon;
+    const StatusKontainer originalStatus = record->info.status;
+    if (corruptWeight) {
+        ship->info.totalBeratTon = originalWeight;
+    } else {
+        ship->info.teuTerpakai = originalTEU;
+    }
+    assert(mllVerifyAllOwnership(ships));
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+
+    const std::string transcript = runExistingApplication(
+        app, "2\n4\nKPL-001\nMSKU1234565\n0\n");
+    assert(transcript.find("Agregat TEU/berat kapal asal tidak sinkron dengan hasil traversal Child") !=
+           std::string::npos);
+    assert(ship->firstKontainer == originalFirstChild);
+    assert(findKontainer(ship, "MSKU1234565") == targetChild);
+    assert(ship->info.teuTerpakai == originalTEU);
+    assert(ship->info.totalBeratTon == originalWeight);
+    assert(record->info.status == originalStatus);
+    assert(findNodeBST(registry, "MSKU1234565") == record);
+}
+
+void testPermanentDeleteRejectsParentAggregateMismatch(bool corruptWeight) {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+    loadDemoForApplicationTest(app);
+
+    ElmKapal* ship = findKapal(ships, "KPL-001");
+    NodeBST* record = findNodeBST(registry, "MSKU1234565");
+    assert(ship != nullptr && record != nullptr);
+    ElmKontainer* const originalFirstChild = ship->firstKontainer;
+    ElmKontainer* const targetChild = findKontainer(ship, "MSKU1234565");
+    assert(targetChild != nullptr);
+    const int originalTEU = corruptWeight ? ship->info.teuTerpakai : ship->info.teuTerpakai + 1;
+    const double originalWeight = corruptWeight ? ship->info.totalBeratTon + 1.0 : ship->info.totalBeratTon;
+    const StatusKontainer originalStatus = record->info.status;
+    if (corruptWeight) {
+        ship->info.totalBeratTon = originalWeight;
+    } else {
+        ship->info.teuTerpakai = originalTEU;
+    }
+    assert(mllVerifyAllOwnership(ships));
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+
+    const std::string transcript = runExistingApplication(
+        app, "2\n11\nMSKU1234565\nY\n0\n");
+    assert(transcript.find("agregat TEU/berat kapal tidak sinkron dengan seluruh Child") !=
+           std::string::npos);
+    assert(ship->firstKontainer == originalFirstChild);
+    assert(findKontainer(ship, "MSKU1234565") == targetChild);
+    assert(ship->info.teuTerpakai == originalTEU);
+    assert(ship->info.totalBeratTon == originalWeight);
+    assert(record->info.status == originalStatus);
+    assert(findNodeBST(registry, "MSKU1234565") == record);
+}
+
+void testOwnershipPreflightRejectsAllContainerTransactions(int menuChoice, int corruptionKind) {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+    loadDemoForApplicationTest(app);
+
+    ElmKapal* ship = findKapal(ships, "KPL-001");
+    assert(ship != nullptr && ship->firstKontainer != nullptr);
+    ElmKontainer* const targetChild = ship->firstKontainer;
+    const std::string number = targetChild->info.nomorKontainer;
+    NodeBST* const record = findNodeBST(registry, number);
+    assert(record != nullptr);
+
+    ElmKapal* const originalFirst = ships.first;
+    ElmKapal* const originalLast = ships.last;
+    ElmKontainer* const originalFirstChild = ship->firstKontainer;
+    ElmKontainer* const originalNext = targetChild->next;
+    const ElmKapal* const originalOwnerShip = targetChild->ownerShip;
+    const ListKapal* const originalOwnerList = ship->ownerList;
+    const int originalTEU = ship->info.teuTerpakai;
+    const double originalWeight = ship->info.totalBeratTon;
+    const StatusKontainer originalStatus = record->info.status;
+
+    if (corruptionKind == 0) {
+        targetChild->ownerShip = nullptr;
+    } else if (corruptionKind == 1) {
+        ship->ownerList = nullptr;
+    } else {
+        targetChild->next = targetChild;
+    }
+    assert(!mllVerifyAllOwnership(ships));
+
+    std::string input = "2\n";
+    std::string expectedMessage;
+    if (menuChoice == 3) {
+        input += "3\nKPL-001\n" + number + "\nMuatan uji\n0\n";
+        expectedMessage = "Pemuatan dibatalkan: preflight integritas ownership MLL gagal";
+    } else if (menuChoice == 4) {
+        input += "4\nKPL-001\n" + number + "\n0\n";
+        expectedMessage = "Pembongkaran dibatalkan: preflight integritas ownership MLL gagal";
+    } else {
+        input += "11\n0\n";
+        expectedMessage = "Penghapusan kontainer dibatalkan: preflight integritas ownership MLL gagal";
+    }
+
+    const std::string transcript = runExistingApplication(app, input);
+    assert(transcript.find(expectedMessage) != std::string::npos);
+    assert(ships.first == originalFirst);
+    assert(ships.last == originalLast);
+    assert(ship->firstKontainer == originalFirstChild);
+    assert(ship->info.teuTerpakai == originalTEU);
+    assert(ship->info.totalBeratTon == originalWeight);
+    assert(record->info.status == originalStatus);
+    assert(findNodeBST(registry, number) == record);
+
+    targetChild->ownerShip = originalOwnerShip;
+    ship->ownerList = originalOwnerList;
+    targetChild->next = originalNext;
+    assert(mllVerifyAllOwnership(ships));
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
+}
+
+void testPermanentDeleteRejectsGhostChildForNonLoadedStatus(StatusKontainer invalidStatus) {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+    loadDemoForApplicationTest(app);
+
+    ElmKapal* ship = findKapal(ships, "KPL-001");
+    NodeBST* record = findNodeBST(registry, "MSKU1234565");
+    assert(ship != nullptr && record != nullptr);
+    ElmKontainer* const originalFirstChild = ship->firstKontainer;
+    const int originalTEU = ship->info.teuTerpakai;
+    const double originalWeight = ship->info.totalBeratTon;
+    const StatusKontainer originalStatus = record->info.status;
+
+    record->info.status = invalidStatus;
+    assert(mllVerifyAllOwnership(ships));
+    const StatusKontainer transactionStatus = record->info.status;
+    const std::string transcript = runExistingApplication(
+        app, "2\n11\nMSKU1234565\nY\n0\n");
+
+    assert(transcript.find("ditemukan orphan/ghost Child aktif untuk status non-DIMUAT") !=
+           std::string::npos);
+    assert(ship->firstKontainer == originalFirstChild);
+    assert(ship->info.teuTerpakai == originalTEU);
+    assert(ship->info.totalBeratTon == originalWeight);
+    assert(record->info.status == transactionStatus);
+    assert(findNodeBST(registry, "MSKU1234565") == record);
+
+    record->info.status = originalStatus;
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
+}
+
+void testPermanentDeleteZeroSnapWhenLastChildDeleted() {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+    const std::string transcript = runExistingApplication(
+        app,
+        "2\n"
+        "1\nKPL-DELETE-ZERO\nKapal Delete Zero\nIndonesia\n2\n"
+        "2\nCSQU3054383\n20\n0.1\nPemilik Uji\n"
+        "3\nKPL-DELETE-ZERO\nCSQU3054383\nMuatan uji\n"
+        "11\nCSQU3054383\nY\n"
+        "0\n");
+
+    assert(transcript.find("Kontainer berhasil dihapus permanen dari MLL (bila aktif) dan BST.") !=
+           std::string::npos);
+    ElmKapal* ship = findKapal(ships, "KPL-DELETE-ZERO");
+    assert(ship != nullptr);
+    assert(ship->firstKontainer == nullptr);
+    assert(ship->info.teuTerpakai == 0);
+    assert(ship->info.totalBeratTon == 0.0);
+    assert(!std::signbit(ship->info.totalBeratTon));
+    assert(findNodeBST(registry, "CSQU3054383") == nullptr);
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
+}
+
+void testE2ECleanLoadUnloadAndAudit() {
+    const std::string transcript = runInputSession(
+        "2\n"
+        "1\nKPL-FLOW\nKapal Flow\nIndonesia\n5\n"
+        "2\nCSQU3054383\n20\n1.5\nPemilik Uji\n"
+        "3\nKPL-FLOW\nCSQU3054383\nMuatan awal\n"
+        "4\nKPL-FLOW\nCSQU3054383\n"
+        "3\nKPL-FLOW\nCSQU3054383\nMuat ulang\n"
+        "14\n"
+        "0\n");
+    assert(transcript.find("Pemuatan berhasil. Status BST menjadi DIMUAT.") != std::string::npos);
+    assert(transcript.find("Pembongkaran berhasil. BST dipertahankan dengan status DIBONGKAR.") !=
+           std::string::npos);
+    assert(countOccurrences(transcript, "Pemuatan berhasil. Status BST menjadi DIMUAT.") == 2U);
+    assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
+}
+
+void testE2ECleanPermanentDeleteAndAudit() {
+    const std::string transcript = runInputSession(
+        "2\n"
+        "1\nKPL-DELETE-CLEAN\nKapal Delete\nIndonesia\n5\n"
+        "2\nCSQU3054383\n20\n1.5\nPemilik Uji\n"
+        "3\nKPL-DELETE-CLEAN\nCSQU3054383\nMuatan uji\n"
+        "11\nCSQU3054383\nY\n"
+        "14\n"
+        "0\n");
+    assert(transcript.find("Kontainer berhasil dihapus permanen dari MLL (bila aktif) dan BST.") !=
+           std::string::npos);
+    assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
+}
+
+void testE2EAggregateRecoveryAfterAtomicRejection() {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+    loadDemoForApplicationTest(app);
+    addUnloadedTestContainer(app);
+
+    ElmKapal* ship = findKapal(ships, "KPL-001");
+    NodeBST* record = findNodeBST(registry, "CSQU3054383");
+    assert(ship != nullptr && record != nullptr);
+    const int healthyTEU = ship->info.teuTerpakai;
+    const double healthyWeight = ship->info.totalBeratTon;
+    ElmKontainer* const originalChild = ship->firstKontainer;
+
+    ship->info.totalBeratTon = healthyWeight + 0.5;
+    const std::string rejected = runExistingApplication(
+        app, "2\n3\nKPL-001\nCSQU3054383\nMuatan uji\n0\n");
+    assert(rejected.find("Agregat TEU/berat kapal tujuan tidak sinkron dengan hasil traversal Child") !=
+           std::string::npos);
+    assert(ship->firstKontainer == originalChild);
+    assert(ship->info.teuTerpakai == healthyTEU);
+    assert(ship->info.totalBeratTon == healthyWeight + 0.5);
+    assert(record->info.status == StatusKontainer::TERDAFTAR);
+
+    ship->info.totalBeratTon = healthyWeight;
+    const std::string recovered = runExistingApplication(
+        app, "2\n3\nKPL-001\nCSQU3054383\nMuatan uji\n14\n0\n");
+    assert(recovered.find("Pemuatan berhasil. Status BST menjadi DIMUAT.") != std::string::npos);
+    assert(recovered.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
+    assert(record->info.status == StatusKontainer::DIMUAT);
+    assert(hitungKapalDariKontainer(ships, "CSQU3054383") == 1);
+    assert(app_detail::shipChildrenMatchAggregates(*ship));
+}
+
+void testE2EZeroSnapAfterAllChildrenUnloaded() {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    const std::string firstSession = runExistingApplication(
+        app,
+        "2\n"
+        "1\nKPL-ZERO-SNAP\nKapal Zero Snap\nIndonesia\n4\n"
+        "2\nMSKU1234565\n20\n0.1\nPemilik Uji\n"
+        "2\nCMAU1122332\n20\n0.2\nPemilik Uji\n"
+        "3\nKPL-ZERO-SNAP\nMSKU1234565\nMuatan A\n"
+        "3\nKPL-ZERO-SNAP\nCMAU1122332\nMuatan B\n"
+        "4\nKPL-ZERO-SNAP\nMSKU1234565\n"
+        "4\nKPL-ZERO-SNAP\nCMAU1122332\n"
+        "0\n");
+    assert(firstSession.find("Pembongkaran berhasil") != std::string::npos);
+
+    ElmKapal* ship = findKapal(ships, "KPL-ZERO-SNAP");
+    assert(ship != nullptr);
+    assert(ship->firstKontainer == nullptr);
+    assert(ship->info.teuTerpakai == 0);
+    assert(ship->info.totalBeratTon == 0.0);
+    assert(!std::signbit(ship->info.totalBeratTon));
+
+    const std::string secondSession = runExistingApplication(
+        app,
+        "2\n"
+        "3\nKPL-ZERO-SNAP\nMSKU1234565\nMuat ulang setelah zero-snap\n"
+        "14\n"
+        "0\n");
+    assert(secondSession.find("Pemuatan berhasil. Status BST menjadi DIMUAT.") != std::string::npos);
+    assert(secondSession.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
+}
+
+void testReportsExcludeShipsWithInvalidAggregates() {
+    Application app;
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    loadDemoForApplicationTest(app);
+
+    ElmKapal* corruptShip = findKapal(ships, "KPL-001");
+    assert(corruptShip != nullptr);
+    const double originalWeight = corruptShip->info.totalBeratTon;
+    corruptShip->info.totalBeratTon = originalWeight + 1.0;
+    assert(mllVerifyAllOwnership(ships));
+    assert(!app_detail::shipChildrenMatchAggregates(*corruptShip));
+
+    const std::string transcript = runExistingApplication(app, "2\n7\n9\n13\n0\n");
+    const std::size_t reportStart = transcript.find("LAPORAN 1 — KAPAL");
+    const std::size_t ownerStart = transcript.find("LAPORAN 2 — PEMILIK", reportStart);
+    assert(reportStart != std::string::npos && ownerStart != std::string::npos);
+    const std::string heaviest = transcript.substr(reportStart, ownerStart - reportStart);
+    assert(heaviest.find("KPL-003") != std::string::npos);
+    assert(heaviest.find("- KPL-001 |") == std::string::npos);
+    assert(heaviest.find("dikecualikan dari peringkat") != std::string::npos);
+
+    const std::size_t countryStart = transcript.find("REKAP BERAT MUATAN AKTIF PER NEGARA ASAL KAPAL");
+    const std::size_t statsStart = transcript.find("STATISTIK MLL-00", countryStart);
+    assert(countryStart != std::string::npos && statsStart != std::string::npos);
+    const std::string country = transcript.substr(countryStart, statsStart - countryStart);
+    assert(country.find("Indonesia | Kapal: 1 | Berat aktif: 34.00 ton") != std::string::npos);
+    assert(country.find("Indonesia | Kapal: 2") == std::string::npos);
+
+    const std::string stats = transcript.substr(statsStart);
+    assert(stats.find("Jumlah Parent/kapal       : 3") != std::string::npos);
+    assert(stats.find("Kapal lolos validasi      : 2") != std::string::npos);
+    assert(stats.find("Kapal dikecualikan        : 1") != std::string::npos);
+    assert(stats.find("Jumlah Child aktif valid  : 4") != std::string::npos);
+    assert(stats.find("Total TEU terpakai valid  : 6") != std::string::npos);
+    assert(stats.find("Total berat aktif valid   : 51.50 ton") != std::string::npos);
+
+    const std::size_t ownerStartInTranscript = transcript.find("LAPORAN 2 — PEMILIK", reportStart);
+    const std::size_t ownerEnd = transcript.find("REKAP BERAT MUATAN AKTIF", ownerStartInTranscript);
+    const std::string ownerReport = transcript.substr(ownerStartInTranscript, ownerEnd - ownerStartInTranscript);
+    assert(ownerReport.find("PT Samudra | 3 kontainer") != std::string::npos);
+    assert(ownerReport.find("PT Nusantara | 3 kontainer") != std::string::npos);
+
+    corruptShip->info.totalBeratTon = originalWeight;
+    corruptShip->ownerList = nullptr;
+    const std::string invalidOwnership = runExistingApplication(app, "2\n7\n9\n13\n0\n");
+    assert(countOccurrences(invalidOwnership, "struktur MLL gagal preflight ownership") == 3U);
+    const std::size_t ownerReportStart = invalidOwnership.find("LAPORAN 2 — PEMILIK");
+    assert(ownerReportStart != std::string::npos);
+    assert(invalidOwnership.find("PT Samudra | 3 kontainer", ownerReportStart) != std::string::npos);
+
+    corruptShip->ownerList = &ships;
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
 }
 
 void testCapacityAndDuplicateProtection() {
@@ -960,6 +1363,26 @@ int main() {
     testBSTSidewaysDiagnosticsOutputAndMetrics();
     testDemoAndAudit();
     testInteractiveWorkflow();
+    testLoadRejectsParentAggregateMismatch(true);
+    testLoadRejectsParentAggregateMismatch(false);
+    testUnloadRejectsParentAggregateMismatch(true);
+    testUnloadRejectsParentAggregateMismatch(false);
+    testPermanentDeleteRejectsParentAggregateMismatch(true);
+    testPermanentDeleteRejectsParentAggregateMismatch(false);
+    const int transactionMenus[] = {3, 4, 11};
+    for (int menuChoice : transactionMenus) {
+        for (int corruptionKind = 0; corruptionKind < 3; ++corruptionKind) {
+            testOwnershipPreflightRejectsAllContainerTransactions(menuChoice, corruptionKind);
+        }
+    }
+    testPermanentDeleteRejectsGhostChildForNonLoadedStatus(StatusKontainer::TERDAFTAR);
+    testPermanentDeleteRejectsGhostChildForNonLoadedStatus(StatusKontainer::DIBONGKAR);
+    testPermanentDeleteZeroSnapWhenLastChildDeleted();
+    testE2ECleanLoadUnloadAndAudit();
+    testE2ECleanPermanentDeleteAndAudit();
+    testE2EAggregateRecoveryAfterAtomicRejection();
+    testE2EZeroSnapAfterAllChildrenUnloaded();
+    testReportsExcludeShipsWithInvalidAggregates();
     testCapacityAndDuplicateProtection();
     testDemoTransactionSequence();
     testWeightPrecisionRegression();

@@ -52,16 +52,20 @@ Invariant yang diperiksa menu audit meliputi konsistensi `first/last`, keunikan 
 
 Toleransi relatif tersebut hanya untuk hasil agregasi/perhitungan `double`; toleransi itu tidak digunakan untuk menyamakan metadata Child dengan registri BST.
 
-Sebelum transshipment mengubah pointer, lapisan aplikasi menelusuri seluruh Child kapal asal dan tujuan untuk menghitung ulang TEU dan berat, lalu membandingkannya dengan agregat tersimpan. Transaksi dihentikan bila salah satu kapal memiliki struktur Child, kapasitas, TEU, atau berat agregat yang tidak konsisten.
+Sebelum operasi yang mengubah relasi aktif, lapisan aplikasi menjalankan preflight ownership MLL-00 sebelum lookup/traversal yang bergantung pada pointer Parent/Child. Load dan unload memvalidasi ulang agregat kapal yang terdampak dengan menelusuri seluruh Child; penghapusan permanen melakukan pemeriksaan yang sama untuk status DIMUAT dan memastikan tidak ada Child orphan/ghost untuk status TERDAFTAR/DIBONGKAR. Operasi ditolak sebelum mutasi bila ownership, relasi, TEU, atau berat agregat tidak konsisten.
+
+Setelah Child dilepas melalui unload atau penghapusan permanen, agregat Parent dihitung ulang dari Child yang tersisa. Bila tidak ada Child lagi, TEU diatur tepat 0 dan berat tepat 0.0 untuk mencegah residu floating-point pada kapal kosong. Transshipment memvalidasi agregat seluruh Child pada kapal asal dan tujuan sebelum memindahkan pointer.
+
+Laporan kapal terberat, rekap berat per negara, dan statistik MLL juga memeriksa ownership serta agregat setiap kapal. Kapal yang gagal pemeriksaan dikecualikan dari hasil agregasi dan menghasilkan peringatan eksplisit. Laporan pemilik tetap menghitung seluruh registri BST, termasuk TERDAFTAR dan DIBONGKAR.
 
 Empat operasi utama yang dijelaskan dalam desain proyek:
 
-1. **Muat kontainer** — validasi kapal, registri, status, ukuran, berat, isi muatan, relasi, dan kapasitas; buat Child dan ubah status BST setelah penyisipan berhasil.
-2. **Bongkar kontainer** — validasi Parent, Child, BST, dan agregat; lepaskan Child, kurangi agregat, ubah status menjadi `DIBONGKAR`, lalu bebaskan node Child.
+1. **Muat kontainer** — validasi ownership MLL lebih dahulu, lalu validasi kapal, registri, dan agregat seluruh Child pada Parent tujuan; periksa status, ukuran, berat, isi muatan, relasi, dan kapasitas; buat Child dan ubah status BST setelah penyisipan berhasil.
+2. **Bongkar kontainer** — validasi ownership MLL dan agregat seluruh Child pada Parent sebelum detach; hitung ulang agregat Child tersisa (atau snap tepat ke nol bila kosong), ubah status menjadi `DIBONGKAR`, lalu bebaskan node Child.
 3. **Lacak kontainer** — cari registri melalui BST, tampilkan status dan referensi kapal, serta verifikasi relasi MLL ketika status `DIMUAT`.
 4. **Laporan kapal dan pemilik** — hitung kapal dengan berat muatan aktif terbesar dan pemilik dengan jumlah registrasi BST terbanyak.
 
-Transshipment, rekap negara, penghapusan permanen, penghapusan kapal, statistik, dan audit merupakan fungsi pendukung/lanjutan yang dijelaskan pada peta menu di `docs/11_PETA_FITUR_SARAN_EKSPLORASI.md`.
+Transshipment, rekap negara, penghapusan permanen, penghapusan kapal, statistik, dan audit merupakan fungsi pendukung/lanjutan yang dijelaskan pada peta menu di `docs/11_PETA_FITUR_SARAN_EKSPLORASI.md`. Penghapusan permanen memvalidasi agregat Parent sebelum melepas Child jika status BST `DIMUAT`; untuk status lain, traversal MLL memastikan tidak ada Child aktif yang tertinggal.
 
 ## 6. List bantu untuk laporan pemilik dan negara
 

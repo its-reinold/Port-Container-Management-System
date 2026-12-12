@@ -19,41 +19,45 @@ using namespace app_detail;
 void Application::showRequiredReports() const {
     printLine();
     std::cout << "LAPORAN 1 — KAPAL DENGAN TOTAL BERAT MUATAN AKTIF TERBESAR\n";
-    const ElmKapal* ship = daftarKapal_.first;
+
+    const bool ownershipValid = mllVerifyAllOwnership(daftarKapal_);
     bool hasShip = false;
-    bool hasValidWeight = false;
-    bool hasInvalidWeight = false;
+    bool hasValidShip = false;
     double maximumWeight = 0.0;
-    while (ship != nullptr) {
-        hasShip = true;
-        if (!std::isfinite(ship->info.totalBeratTon) || ship->info.totalBeratTon < 0.0) {
-            hasInvalidWeight = true;
-        } else if (!hasValidWeight || ship->info.totalBeratTon > maximumWeight) {
-            maximumWeight = ship->info.totalBeratTon;
-            hasValidWeight = true;
-        }
-        ship = ship->next;
-    }
-    if (!hasShip) {
-        std::cout << "Belum ada kapal.\n";
-    } else if (!hasValidWeight) {
-        std::cout << "Tidak ada agregat berat kapal yang valid untuk dilaporkan.\n";
-    } else if (maximumWeight <= 0.0) {
-        std::cout << "Belum ada muatan aktif pada kapal yang terdaftar.\n";
+
+    if (!ownershipValid) {
+        std::cout << "PERINGATAN: struktur MLL gagal preflight ownership; peringkat kapal tidak dihitung.\n";
     } else {
-        ship = daftarKapal_.first;
+        const ElmKapal* ship = daftarKapal_.first;
         while (ship != nullptr) {
-            if (std::isfinite(ship->info.totalBeratTon) &&
-                relativeWeightEqual(ship->info.totalBeratTon, maximumWeight)) {
-                std::cout << "- " << ship->info.kodeKapal << " | " << ship->info.nama
-                          << " | " << formatBeratTon(ship->info.totalBeratTon) << " ton\n";
+            hasShip = true;
+            if (!shipChildrenMatchAggregates(*ship)) {
+                std::cout << "PERINGATAN: kapal " << ship->info.kodeKapal
+                          << " dikecualikan dari peringkat karena agregat TEU/berat tidak cocok dengan traversal Child.\n";
+            } else if (!hasValidShip || ship->info.totalBeratTon > maximumWeight) {
+                maximumWeight = ship->info.totalBeratTon;
+                hasValidShip = true;
             }
             ship = ship->next;
         }
-    }
-    if (hasInvalidWeight) {
-        std::cout << "PERINGATAN: satu atau lebih kapal memiliki agregat berat non-finite/negatif; "
-                     "data tersebut dikeluarkan dari peringkat. Jalankan audit integritas.\n";
+
+        if (!hasShip) {
+            std::cout << "Belum ada kapal.\n";
+        } else if (!hasValidShip) {
+            std::cout << "Tidak ada kapal yang lolos validasi ownership dan agregat untuk dilaporkan.\n";
+        } else if (maximumWeight <= 0.0) {
+            std::cout << "Belum ada muatan aktif pada kapal yang lolos validasi.\n";
+        } else {
+            ship = daftarKapal_.first;
+            while (ship != nullptr) {
+                if (shipChildrenMatchAggregates(*ship) &&
+                    relativeWeightEqual(ship->info.totalBeratTon, maximumWeight)) {
+                    std::cout << "- " << ship->info.kodeKapal << " | " << ship->info.nama
+                              << " | " << formatBeratTon(ship->info.totalBeratTon) << " ton\n";
+                }
+                ship = ship->next;
+            }
+        }
     }
 
     std::cout << "\nLAPORAN 2 — PEMILIK DENGAN JUMLAH KONTAINER TERDAFTAR TERBANYAK\n";
@@ -87,20 +91,32 @@ void Application::showRequiredReports() const {
 
 void Application::countryRecap() const {
     ListNegara countryList{nullptr};
-    const ElmKapal* ship = daftarKapal_.first;
+    std::cout << "\nREKAP BERAT MUATAN AKTIF PER NEGARA ASAL KAPAL\n";
+
+    if (!mllVerifyAllOwnership(daftarKapal_)) {
+        std::cout << "PERINGATAN: struktur MLL gagal preflight ownership; rekap negara tidak dihitung.\n";
+        clearListNegara(countryList);
+        printLine();
+        return;
+    }
+
     bool success = true;
+    const ElmKapal* ship = daftarKapal_.first;
     while (ship != nullptr && success) {
-        success = tambahAtauAkumulasiNegara(countryList, ship->info.negaraAsal,
-                                            ship->info.totalBeratTon);
+        if (!shipChildrenMatchAggregates(*ship)) {
+            std::cout << "PERINGATAN: kapal " << ship->info.kodeKapal
+                      << " dikecualikan dari rekap negara karena agregat TEU/berat tidak cocok dengan traversal Child.\n";
+        } else {
+            success = tambahAtauAkumulasiNegara(countryList, ship->info.negaraAsal,
+                                                ship->info.totalBeratTon);
+        }
         ship = ship->next;
     }
 
-    printLine();
-    std::cout << "REKAP BERAT MUATAN AKTIF PER NEGARA ASAL KAPAL\n";
     if (!success) {
         std::cout << "Rekap tidak lengkap: alokasi memori gagal.\n";
     } else if (countryList.first == nullptr) {
-        std::cout << "Belum ada data kapal.\n";
+        std::cout << "Belum ada kapal yang lolos validasi agregat untuk direkap.\n";
     } else {
         const ElmNegara* current = countryList.first;
         while (current != nullptr) {
