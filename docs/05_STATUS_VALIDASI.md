@@ -64,7 +64,8 @@ Self-test dan sanitizer memberikan bukti terhadap skenario yang dijalankan, buka
 ## Validasi sisa berat positif kecil
 
 - Toleransi audit agregat disesuaikan dengan skala nilai `double`, bukan toleransi absolut `0.0001` yang dapat menutupi selisih kecil.
-- Pembongkaran, penghapusan permanen, dan transshipment hanya menormalkan residu negatif kecil akibat pembulatan; residu positif kecil tetap disimpan.
+- Setelah unload dan penghapusan permanen, `recomputeShipAggregates()` menghitung ulang TEU/berat dari traversal Child yang tersisa; kapal kosong kembali tepat ke TEU `0` dan berat `0.0`.
+- Pada transshipment, agregat kapal asal dihitung ulang setelah detach, agregat tujuan setelah insert, dan agregat asal dihitung ulang lagi bila rollback memulihkan Child. Agregat selalu berasal dari traversal Child, bukan pengurangan/penambahan inkremental atau normalisasi residu.
 - Regression tests mencakup sisa 0.00003 ton pada tiga jalur transaksi, input positif `1e-50`, dan akumulasi 500 kontainer × 0.1 ton.
 - Self-test tambahan memeriksa pengelompokan pemilik/negara yang mengabaikan kapitalisasi ASCII dan spasi berlebih, urutan validasi ukuran kontainer, primitif penghapusan Parent, dan pemisahan menu referensi eksternal.
 - Pada merge commit `0f68998c5062ec5404b6a101d8199abfb8c2afd0`, GitHub Actions Build and Test berhasil pada Ubuntu, Windows, dan macOS; CodeQL Analysis juga selesai dengan status sukses. Lihat [Build and Test](https://github.com/its-reinold/Port-Container-Management-System/actions/runs/48842150929) dan [CodeQL](https://github.com/its-reinold/Port-Container-Management-System/actions/runs/48842151001).
