@@ -824,6 +824,142 @@ void testCapacityAndDuplicateProtection() {
     assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
 }
 
+void testAddShipRejectsHistoricalBstShipCodeReuse() {
+    Application app;
+    const std::string transcript = runExistingApplication(
+        app,
+        "2\n"
+        "1\nKPL-REUSE\nKapal Lama\nIndonesia\n10\n"
+        "2\nCSQU3054383\n20\n1.0\nPT Uji\n"
+        "3\nKPL-REUSE\nCSQU3054383\nMuatan Uji\n"
+        "12\nKPL-REUSE\nY\n"
+        "1\nKPL-REUSE\nKapal Baru\nIndonesia\n10\n"
+        "0\n");
+
+    assert(transcript.find("Kapal dihapus. Metadata BST dipertahankan dengan status DIBONGKAR.") !=
+           std::string::npos);
+    assert(transcript.find(
+               "Ditolak: kode kapal masih dirujuk oleh riwayat kontainer pada BST (kapal aktif/terakhir).") !=
+           std::string::npos);
+    assert(app.shipCount() == 0);
+
+    NodeBST* root = app.*access(ApplicationBstRootAccess{});
+    const NodeBST* record = findNodeBST(root, "CSQU3054383");
+    assert(record != nullptr);
+    assert(record->info.status == StatusKontainer::DIBONGKAR);
+    assert(record->info.kodeKapal == "KPL-REUSE");
+    assert(app_detail::bstReferencesShipCode(root, "KPL-REUSE"));
+
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
+}
+
+void testMenu5TrackContainer() {
+    Application app;
+    const std::string transcript = runExistingApplication(
+        app,
+        "2\n"
+        "1\nKPL-TRACK\nKapal Tracking\nIndonesia\n5\n"
+        "2\nCSQU3054383\n20\n1.0\nPT Tracking\n"
+        "3\nKPL-TRACK\nCSQU3054383\nMuatan Tracking\n"
+        "5\nCSQU3054383\n"
+        "5\nTLLU2233440\n"
+        "0\n");
+
+    assert(transcript.find("HASIL TRACKING LOKAL") != std::string::npos);
+    assert(transcript.find("Status lokal: DIMUAT") != std::string::npos);
+    assert(transcript.find("Kapal       : KPL-TRACK") != std::string::npos);
+    assert(transcript.find("Nomor tidak ditemukan pada registri BST lokal.") != std::string::npos);
+    assert(app.shipCount() == 1);
+    assert(app.containerCount() == 1);
+
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
+}
+
+void testMenu10BstOperations() {
+    Application app;
+    const std::string transcript = runExistingApplication(
+        app,
+        "2\n"
+        "1\nKPL-BST\nKapal BST\nIndonesia\n5\n"
+        "2\nCSQU3054383\n20\n1.0\nPT BST\n"
+        "10\n"
+        "1\n"
+        "2\n"
+        "3\n"
+        "4\n"
+        "5\n"
+        "6\nCSQU3054383\n"
+        "6\nTLLU2233440\n"
+        "0\n"
+        "0\n");
+
+    assert(transcript.find("OPERASI BST") != std::string::npos);
+    assert(transcript.find("Inorder:") != std::string::npos);
+    assert(transcript.find("Preorder:") != std::string::npos);
+    assert(transcript.find("Postorder:") != std::string::npos);
+    assert(transcript.find("Minimum: CSQU3054383") != std::string::npos);
+    assert(transcript.find("Maksimum: CSQU3054383") != std::string::npos);
+    assert(transcript.find("Diagram sideways") != std::string::npos);
+    assert(transcript.find("Jumlah node: 1") != std::string::npos);
+    assert(transcript.find("Mode tetap BST biasa") != std::string::npos);
+    assert(transcript.find("Nomor       : CSQU3054383") != std::string::npos);
+    assert(transcript.find("Key tidak ditemukan.") != std::string::npos);
+
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
+}
+
+void testTransshipmentRejectsFullDestinationCapacity() {
+    Application app;
+    const std::string transcript = runExistingApplication(
+        app,
+        "2\n"
+        "1\nKPL-SRC\nKapal Asal\nIndonesia\n2\n"
+        "1\nKPL-DST\nKapal Tujuan\nIndonesia\n1\n"
+        "2\nCSQU3054383\n20\n1.0\nPT Asal\n"
+        "2\nMSKU1234565\n20\n2.0\nPT Tujuan\n"
+        "3\nKPL-SRC\nCSQU3054383\nMuatan Asal\n"
+        "3\nKPL-DST\nMSKU1234565\nMuatan Tujuan\n"
+        "8\nKPL-SRC\nKPL-DST\nCSQU3054383\n"
+        "0\n");
+
+    assert(transcript.find("Kapasitas kapal tujuan tidak mencukupi.") != std::string::npos);
+    assert(transcript.find("Transshipment berhasil.") == std::string::npos);
+    assert(app.shipCount() == 2);
+    assert(app.containerCount() == 2);
+
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    ElmKapal* source = findKapal(ships, "KPL-SRC");
+    ElmKapal* destination = findKapal(ships, "KPL-DST");
+    assert(source != nullptr && destination != nullptr);
+
+    const ElmKontainer* sourceChild = findKontainer(source, "CSQU3054383");
+    const ElmKontainer* destinationChild = findKontainer(destination, "MSKU1234565");
+    assert(sourceChild != nullptr && destinationChild != nullptr);
+    assert(sourceChild->ownerShip == source);
+    assert(destinationChild->ownerShip == destination);
+    assert(hitungKontainerDariKapal(source) == 1);
+    assert(hitungKontainerDariKapal(destination) == 1);
+    assert(source->info.teuTerpakai == 1);
+    assert(destination->info.teuTerpakai == 1);
+    assert(source->info.totalBeratTon == 1.0);
+    assert(destination->info.totalBeratTon == 2.0);
+
+    NodeBST* root = app.*access(ApplicationBstRootAccess{});
+    const NodeBST* sourceRecord = findNodeBST(root, "CSQU3054383");
+    const NodeBST* destinationRecord = findNodeBST(root, "MSKU1234565");
+    assert(sourceRecord != nullptr && destinationRecord != nullptr);
+    assert(sourceRecord->info.status == StatusKontainer::DIMUAT);
+    assert(sourceRecord->info.kodeKapal == "KPL-SRC");
+    assert(destinationRecord->info.status == StatusKontainer::DIMUAT);
+    assert(destinationRecord->info.kodeKapal == "KPL-DST");
+
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
+}
+
 void testDemoTransactionSequence() {
     const std::string transcript = runInputSession(
         "1\n"
@@ -1435,6 +1571,10 @@ int main() {
     testE2EZeroSnapAfterAllChildrenUnloaded();
     testReportsExcludeShipsWithInvalidAggregates();
     testCapacityAndDuplicateProtection();
+    testAddShipRejectsHistoricalBstShipCodeReuse();
+    testMenu5TrackContainer();
+    testMenu10BstOperations();
+    testTransshipmentRejectsFullDestinationCapacity();
     testDemoTransactionSequence();
     testWeightPrecisionRegression();
     testTinyPositiveResidualAfterUnload();
