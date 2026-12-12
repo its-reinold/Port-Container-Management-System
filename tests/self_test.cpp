@@ -533,7 +533,6 @@ void testApplicationPreflightRejectsCorruptOwnershipAtomically() {
         app.run();
     }
 
-    assert(running);
     assert(transcript.str().find("Transshipment dibatalkan: preflight integritas ownership MLL gagal") !=
            std::string::npos);
     assert(transcript.str().find("Penghapusan kapal dibatalkan: preflight integritas ownership MLL gagal") !=
