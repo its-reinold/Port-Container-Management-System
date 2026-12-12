@@ -1310,6 +1310,57 @@ void testTinyPositiveResidualAfterTransshipment() {
     assert(transcript.find("Audit selesai: tidak ditemukan pelanggaran invariants.") != std::string::npos);
 }
 
+void testTransshipmentLeavesNoFloatingResidue() {
+    Application app;
+    const std::string transcript = runExistingApplication(
+        app,
+        "2\n"
+        "1\nKPL-001\nKapal Asal\nIndonesia\n10\n"
+        "1\nKPL-002\nKapal Tujuan\nIndonesia\n10\n"
+        "2\nCSQU3054383\n20\n0.1\nPemilik Uji\n"
+        "2\nMSKU1234565\n20\n0.2\nPemilik Uji\n"
+        "2\nCMAU1122332\n20\n0.3\nPemilik Uji\n"
+        "3\nKPL-001\nCSQU3054383\nMuatan A\n"
+        "3\nKPL-001\nMSKU1234565\nMuatan B\n"
+        "3\nKPL-001\nCMAU1122332\nMuatan C\n"
+        "8\nKPL-001\nKPL-002\nCSQU3054383\n"
+        "8\nKPL-001\nKPL-002\nMSKU1234565\n"
+        "8\nKPL-001\nKPL-002\nCMAU1122332\n"
+        "0\n");
+
+    assert(countOccurrences(transcript, "Pemuatan berhasil. Status BST menjadi DIMUAT.") == 3U);
+    assert(countOccurrences(
+               transcript,
+               "Transshipment berhasil. Status tetap DIMUAT; Child berpindah ke kapal tujuan.") == 3U);
+
+    std::ostringstream auditOutput;
+    assert(app.runIntegrityAudit(auditOutput));
+
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    const ElmKapal* source = findKapal(ships, "KPL-001");
+    const ElmKapal* destination = findKapal(ships, "KPL-002");
+    assert(source != nullptr && destination != nullptr);
+
+    // The last transfer leaves the source exactly empty, not near zero.
+    assert(source->firstKontainer == nullptr);
+    assert(source->info.teuTerpakai == 0);
+    assert(source->info.totalBeratTon == 0.0);
+
+    // The destination aggregate must be bit-for-bit equal to the Child traversal sum.
+    int expectedTEU = 0;
+    double expectedWeight = 0.0;
+    const ElmKontainer* child = destination->firstKontainer;
+    while (child != nullptr) {
+        expectedTEU += kebutuhanTEU(child->info.ukuranKaki);
+        expectedWeight += child->info.beratTon;
+        child = child->next;
+    }
+    assert(expectedTEU == 3);
+    assert(expectedWeight > 0.0);
+    assert(destination->info.teuTerpakai == expectedTEU);
+    assert(destination->info.totalBeratTon == expectedWeight);
+}
+
 void testTinyPositiveResidualAfterPermanentDelete() {
     const std::string transcript = runInputSession(
         "2\n"
@@ -1388,6 +1439,7 @@ int main() {
     testWeightPrecisionRegression();
     testTinyPositiveResidualAfterUnload();
     testTinyPositiveResidualAfterTransshipment();
+    testTransshipmentLeavesNoFloatingResidue();
     testTinyPositiveResidualAfterPermanentDelete();
     testManyDecimalWeightAggregates();
     testCaseInsensitiveOwnerAndCountryGrouping();
