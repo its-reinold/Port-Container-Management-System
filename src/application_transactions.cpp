@@ -54,8 +54,11 @@ void Application::transshipment(bool& running) {
                 const ElmKontainer* movingChild = findKontainer(source, number);
                 if (required < 1 || !isPositiveFinite(record->info.beratTon) ||
                     record->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
+                    source->info.kapasitasTEU <= 0 ||
                     source->info.teuTerpakai < required ||
+                    source->info.teuTerpakai > source->info.kapasitasTEU ||
                     !std::isfinite(source->info.totalBeratTon) ||
+                    source->info.totalBeratTon < 0.0 ||
                     source->info.totalBeratTon + WEIGHT_ROUNDING_TOLERANCE_TON < record->info.beratTon) {
                     valid = false;
                     message = "Agregat kapal asal tidak konsisten; transshipment dibatalkan.";
