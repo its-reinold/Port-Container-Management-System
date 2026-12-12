@@ -18,7 +18,10 @@ Self-test yang disediakan memeriksa:
   check digit tidak cocok; `CCLU7283619` dipakai hanya untuk uji aritmetika.
 - Konversi 20 kaki → 1 TEU dan 40 kaki → 2 TEU.
 - Insert, penolakan duplikasi, search, delete, height/count dan urutan BST.
+- Metrik BST pada tree kosong, seimbang, dan tidak seimbang; jumlah node, tinggi, balance factor, serta jumlah node tidak seimbang dihitung konsisten.
 - Insert Parent, insert Child, detach Child, delete Parent kosong (awal/tengah/akhir), penolakan delete Parent yang masih memiliki Child, dan cleanup MLL.
+- Penolakan penyisipan ulang Parent/Child yang sudah dimiliki struktur lain, pemeriksaan penanda ownership, serta deteksi siklus Parent/Child dengan Floyd cycle detection.
+- Validasi ulang agregat seluruh Child pada kapal asal dan tujuan sebelum transshipment; kedua kapal diuji dengan agregat TEU/berat yang sesuai maupun yang sengaja dibuat tidak sesuai pada unit test.
 - Input berat `nan`, `inf`, negatif, trailing text, dan nilai di atas 30,0 ton ditolak; nilai tepat 30,0 ton diterima.
 - Akumulasi `0.1 + 0.2` ditampilkan sebagai 0.30 ton; setelah membongkar 0.1 ton, agregat yang tersisa ditampilkan sebagai 0.20 ton dan audit tetap lolos.
 - Berat positif sangat kecil (`1e-50`) tetap dipertahankan sebagai `double` dan tidak disempitkan ke `float`.
@@ -28,6 +31,8 @@ Self-test yang disediakan memeriksa:
 - Ukuran 30 kaki ditolak sebelum prompt berat dan pemilik ditampilkan; ukuran 20 atau 40 kaki baru melanjutkan registrasi.
 - Menu 15 menampilkan tautan eksternal tanpa meminta nomor kontainer atau mengklaim tracking real-time.
 - Laporan kapal menampilkan pesan khusus saat belum ada muatan aktif.
+- Berat positif kecil tidak tercetak menjadi 0.00; perbandingan relatif tidak mengikutsertakan kapal yang lebih ringan sebagai false tie.
+- Perbandingan metadata berat Child/BST memakai exact equality karena Child disalin dari record registri.
 - Load data demo dan audit konsistensi awal.
 
 ## B. Skenario uji manual dari menu

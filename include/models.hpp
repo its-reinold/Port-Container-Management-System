@@ -26,15 +26,20 @@ struct InfoKontainer {
     std::string pemilik;
 };
 
+struct ElmKapal;
+struct ListKapal;
+
 struct ElmKontainer {
     InfoKontainer info;
     ElmKontainer* next;
+    const ElmKapal* ownerShip = nullptr;
 };
 
 struct ElmKapal {
     InfoKapal info;
     ElmKapal* next;
     ElmKontainer* firstKontainer;
+    const ListKapal* ownerList = nullptr;
 };
 
 struct ListKapal {

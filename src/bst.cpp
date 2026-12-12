@@ -2,6 +2,64 @@
 
 #include <iostream>
 #include <new>
+#include <unordered_map>
+
+namespace {
+
+struct BstMetrics {
+    int height;
+    int nodeCount;
+    int unbalancedNodeCount;
+};
+
+using BstHeightCache = std::unordered_map<const NodeBST*, int>;
+
+BstMetrics hitungMetrikBST(const NodeBST* root, BstHeightCache* heightCache = nullptr) {
+    if (root == nullptr) {
+        return {0, 0, 0};
+    }
+
+    const BstMetrics left = hitungMetrikBST(root->left, heightCache);
+    const BstMetrics right = hitungMetrikBST(root->right, heightCache);
+    const int balance = left.height - right.height;
+    const int height = 1 + ((left.height > right.height) ? left.height : right.height);
+    const int unbalanced = left.unbalancedNodeCount + right.unbalancedNodeCount +
+                           ((balance > 1 || balance < -1) ? 1 : 0);
+
+    if (heightCache != nullptr) {
+        heightCache->emplace(root, height);
+    }
+
+    return {height, 1 + left.nodeCount + right.nodeCount, unbalanced};
+}
+
+int tinggiTersimpan(const NodeBST* node, const BstHeightCache& heightCache) {
+    if (node == nullptr) {
+        return 0;
+    }
+    const auto found = heightCache.find(node);
+    return (found == heightCache.end()) ? 0 : found->second;
+}
+
+void tampilkanMenyampingDenganCache(const NodeBST* root,
+                                    int depth,
+                                    const BstHeightCache& heightCache) {
+    if (root == nullptr) {
+        return;
+    }
+
+    tampilkanMenyampingDenganCache(root->right, depth + 1, heightCache);
+    for (int index = 0; index < depth; ++index) {
+        std::cout << "    ";
+    }
+
+    const int balance = tinggiTersimpan(root->left, heightCache) -
+                        tinggiTersimpan(root->right, heightCache);
+    std::cout << root->info.nomorKontainer << " (BF=" << balance << ")\n";
+    tampilkanMenyampingDenganCache(root->left, depth + 1, heightCache);
+}
+
+} // namespace
 
 NodeBST* createNodeBST(const InfoBST& info) {
     return new (std::nothrow) NodeBST{info, nullptr, nullptr};
@@ -135,42 +193,22 @@ bool deleteNodeBST(NodeBST*& root, const std::string& key) {
 }
 
 int tinggiPohonBST(const NodeBST* root) {
-    int result = 0;
-    if (root != nullptr) {
-        const int leftHeight = tinggiPohonBST(root->left);
-        const int rightHeight = tinggiPohonBST(root->right);
-        result = 1 + ((leftHeight > rightHeight) ? leftHeight : rightHeight);
-    }
-    return result;
+    return hitungMetrikBST(root).height;
 }
 
 int jumlahNodeBST(const NodeBST* root) {
-    int result = 0;
-    if (root != nullptr) {
-        result = 1 + jumlahNodeBST(root->left) + jumlahNodeBST(root->right);
-    }
-    return result;
+    return hitungMetrikBST(root).nodeCount;
 }
 
 int faktorKeseimbangan(const NodeBST* node) {
-    int result = 0;
-    if (node != nullptr) {
-        result = tinggiPohonBST(node->left) - tinggiPohonBST(node->right);
+    if (node == nullptr) {
+        return 0;
     }
-    return result;
+    return hitungMetrikBST(node->left).height - hitungMetrikBST(node->right).height;
 }
 
 int jumlahNodeTidakSeimbang(const NodeBST* root) {
-    int result = 0;
-    if (root != nullptr) {
-        const int balance = faktorKeseimbangan(root);
-        if (balance > 1 || balance < -1) {
-            ++result;
-        }
-        result += jumlahNodeTidakSeimbang(root->left);
-        result += jumlahNodeTidakSeimbang(root->right);
-    }
-    return result;
+    return hitungMetrikBST(root).unbalancedNodeCount;
 }
 
 bool validasiUrutanBST(const NodeBST* root, const std::string* lowerBound, const std::string* upperBound) {
@@ -218,12 +256,9 @@ void postorderBST(const NodeBST* root) {
 
 void tampilkanBSTMenyamping(const NodeBST* root, int depth) {
     if (root != nullptr) {
-        tampilkanBSTMenyamping(root->right, depth + 1);
-        for (int index = 0; index < depth; ++index) {
-            std::cout << "    ";
-        }
-        std::cout << root->info.nomorKontainer << " (BF=" << faktorKeseimbangan(root) << ")\n";
-        tampilkanBSTMenyamping(root->left, depth + 1);
+        BstHeightCache heightCache;
+        (void)hitungMetrikBST(root, &heightCache);
+        tampilkanMenyampingDenganCache(root, depth, heightCache);
     }
 }
 

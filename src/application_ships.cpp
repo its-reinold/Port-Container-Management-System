@@ -56,50 +56,71 @@ void Application::deleteShip(bool& running) {
     bool confirmed = false;
     if (!readRequiredText("Kode kapal yang akan dihapus: ", code, 24U)) {
         running = false;
+        return;
+    }
+
+    code = toUpperAscii(code);
+    if (mllHasParentCycle(daftarKapal_)) {
+        std::cout << "Penghapusan dibatalkan: siklus pointer Parent terdeteksi; audit diperlukan.\n";
+        return;
+    }
+
+    const ElmKapal* topologyShip = daftarKapal_.first;
+    while (topologyShip != nullptr) {
+        if (mllHasChildCycle(topologyShip)) {
+            std::cout << "Penghapusan dibatalkan: siklus pointer Child terdeteksi pada kapal "
+                      << topologyShip->info.kodeKapal << "; audit diperlukan.\n";
+            return;
+        }
+        topologyShip = topologyShip->next;
+    }
+
+    ElmKapal* target = findKapal(daftarKapal_, code);
+    if (target == nullptr) {
+        std::cout << "Kapal tidak ditemukan.\n";
+    } else if (!readYesNo("Hapus Parent dan lakukan auto-unload seluruh Child? [Y/T]: ", confirmed)) {
+        running = false;
+    } else if (!confirmed) {
+        std::cout << "Penghapusan kapal dibatalkan pengguna.\n";
     } else {
-        code = toUpperAscii(code);
-        ElmKapal* target = findKapal(daftarKapal_, code);
-        if (target == nullptr) {
-            std::cout << "Kapal tidak ditemukan.\n";
-        } else if (!readYesNo("Hapus Parent dan lakukan auto-unload seluruh Child? [Y/T]: ", confirmed)) {
-            running = false;
-        } else if (confirmed) {
-            bool valid = true;
-            ElmKontainer* child = target->firstKontainer;
-            while (child != nullptr && valid) {
+        bool valid = target->ownerList == &daftarKapal_ &&
+                     shipChildrenMatchAggregates(*target);
+        if (!valid) {
+            std::cout << "Auto-unload dibatalkan: ownership Child atau agregat TEU/berat "
+                         "tidak cocok dengan hasil traversal. Audit diperlukan.\n";
+        }
+
+        ElmKontainer* child = target->firstKontainer;
+        while (child != nullptr && valid) {
+            NodeBST* record = findNodeBST(rootBST_, child->info.nomorKontainer);
+            if (record == nullptr || record->info.status != StatusKontainer::DIMUAT ||
+                record->info.kodeKapal != code || !sameContainerData(child->info, record->info) ||
+                hitungKapalDariKontainer(daftarKapal_, child->info.nomorKontainer) != 1) {
+                valid = false;
+                std::cout << "Auto-unload dibatalkan: ada Child yang tidak sinkron dengan BST.\n";
+            }
+            child = child->next;
+        }
+
+        if (valid) {
+            child = target->firstKontainer;
+            while (child != nullptr) {
                 NodeBST* record = findNodeBST(rootBST_, child->info.nomorKontainer);
-                if (record == nullptr || record->info.status != StatusKontainer::DIMUAT ||
-                    record->info.kodeKapal != code || !sameContainerData(child->info, record->info) ||
-                    hitungKapalDariKontainer(daftarKapal_, child->info.nomorKontainer) != 1) {
-                    valid = false;
-                    std::cout << "Auto-unload dibatalkan: ada Child yang tidak sinkron dengan BST.\n";
-                }
-                child = child->next;
+                if (record != nullptr) record->info.status = StatusKontainer::DIBONGKAR;
+                ElmKontainer* nextChild = child->next;
+                child->ownerShip = nullptr;
+                delete child;
+                child = nextChild;
             }
+            target->firstKontainer = nullptr;
+            target->info.teuTerpakai = 0;
+            target->info.totalBeratTon = 0.0;
 
-            if (valid) {
-                child = target->firstKontainer;
-                while (child != nullptr) {
-                    NodeBST* record = findNodeBST(rootBST_, child->info.nomorKontainer);
-                    if (record != nullptr) {
-                        record->info.status = StatusKontainer::DIBONGKAR;
-                    }
-                    ElmKontainer* nextChild = child->next;
-                    delete child;
-                    child = nextChild;
-                }
-                target->firstKontainer = nullptr;
-                target->info.teuTerpakai = 0;
-                target->info.totalBeratTon = 0.0;
-
-                if (deleteKapal(daftarKapal_, code)) {
-                    std::cout << "Kapal dihapus. Metadata BST dipertahankan dengan status DIBONGKAR.\n";
-                } else {
-                    std::cout << "Kapal tidak dapat dihapus dari MLL. Periksa apakah Parent masih memiliki Child.\n";
-                }
+            if (deleteKapal(daftarKapal_, code)) {
+                std::cout << "Kapal dihapus. Metadata BST dipertahankan dengan status DIBONGKAR.\n";
+            } else {
+                std::cout << "Kapal tidak dapat dihapus dari MLL. Periksa apakah Parent masih memiliki Child.\n";
             }
-        } else {
-            std::cout << "Penghapusan kapal dibatalkan pengguna.\n";
         }
     }
 }
@@ -125,6 +146,6 @@ void Application::showMLLStatistics() const {
     std::cout << "Jumlah Parent/kapal       : " << ships << "\n";
     std::cout << "Jumlah Child aktif        : " << activeContainers << "\n";
     std::cout << "Total TEU terpakai        : " << activeTEU << "\n";
-    std::cout << "Total berat aktif         : " << std::fixed << std::setprecision(2) << activeWeight << " ton\n";
+    std::cout << "Total berat aktif         : " << formatBeratTon(activeWeight) << " ton\n";
     std::cout << "Jumlah node registri BST  : " << jumlahNodeBST(rootBST_) << "\n";
 }

@@ -11,25 +11,59 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": ["$gcc"],
+      "problemMatcher": [
+        "$gcc"
+      ],
       "group": {
         "kind": "build",
         "isDefault": true
       }
     },
     {
-      "label": "Run Port Console",
+      "label": "Build Port Console (Debug Config)",
       "type": "shell",
-      "command": "${workspaceFolder}/build/port_console",
-      "windows": {
-        "command": "${workspaceFolder}\\build\\port_console.exe"
-      },
+      "command": "cmake",
+      "args": [
+        "--build",
+        "${workspaceFolder}/build",
+        "--config",
+        "Debug",
+        "--parallel",
+        "2"
+      ],
       "dependsOn": "Build Port Console",
       "dependsOrder": "sequence",
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "Run Port Console",
+      "type": "shell",
+      "command": "bash",
+      "windows": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          "$multi = Join-Path '${workspaceFolder}' 'build\\Debug\\port_console.exe'; $single = Join-Path '${workspaceFolder}' 'build\\port_console.exe'; if (Test-Path -LiteralPath $multi) { & $multi } elseif (Test-Path -LiteralPath $single) { & $single } else { throw 'port_console.exe not found in build\\Debug or build.' }"
+        ]
+      },
+      "dependsOn": "Build Port Console (Debug Config)",
+      "dependsOrder": "sequence",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "args": [
+        "-lc",
+        "if [ -x \"${workspaceFolder}/build/Debug/port_console\" ]; then exec \"${workspaceFolder}/build/Debug/port_console\"; elif [ -x \"${workspaceFolder}/build/port_console\" ]; then exec \"${workspaceFolder}/build/port_console\"; else echo 'port_console executable not found in build/Debug or build.' >&2; exit 1; fi"
+      ]
     },
     {
       "label": "Run Self Tests",

@@ -21,27 +21,39 @@ void Application::showRequiredReports() const {
     std::cout << "LAPORAN 1 — KAPAL DENGAN TOTAL BERAT MUATAN AKTIF TERBESAR\n";
     const ElmKapal* ship = daftarKapal_.first;
     bool hasShip = false;
+    bool hasValidWeight = false;
+    bool hasInvalidWeight = false;
     double maximumWeight = 0.0;
     while (ship != nullptr) {
-        if (!hasShip || ship->info.totalBeratTon > maximumWeight) {
+        hasShip = true;
+        if (!std::isfinite(ship->info.totalBeratTon) || ship->info.totalBeratTon < 0.0) {
+            hasInvalidWeight = true;
+        } else if (!hasValidWeight || ship->info.totalBeratTon > maximumWeight) {
             maximumWeight = ship->info.totalBeratTon;
-            hasShip = true;
+            hasValidWeight = true;
         }
         ship = ship->next;
     }
     if (!hasShip) {
         std::cout << "Belum ada kapal.\n";
+    } else if (!hasValidWeight) {
+        std::cout << "Tidak ada agregat berat kapal yang valid untuk dilaporkan.\n";
     } else if (maximumWeight <= 0.0) {
         std::cout << "Belum ada muatan aktif pada kapal yang terdaftar.\n";
     } else {
         ship = daftarKapal_.first;
         while (ship != nullptr) {
-            if (hampirSama(ship->info.totalBeratTon, maximumWeight)) {
+            if (std::isfinite(ship->info.totalBeratTon) &&
+                relativeWeightEqual(ship->info.totalBeratTon, maximumWeight)) {
                 std::cout << "- " << ship->info.kodeKapal << " | " << ship->info.nama
-                          << " | " << std::fixed << std::setprecision(2) << maximumWeight << " ton\n";
+                          << " | " << formatBeratTon(ship->info.totalBeratTon) << " ton\n";
             }
             ship = ship->next;
         }
+    }
+    if (hasInvalidWeight) {
+        std::cout << "PERINGATAN: satu atau lebih kapal memiliki agregat berat non-finite/negatif; "
+                     "data tersebut dikeluarkan dari peringkat. Jalankan audit integritas.\n";
     }
 
     std::cout << "\nLAPORAN 2 — PEMILIK DENGAN JUMLAH KONTAINER TERDAFTAR TERBANYAK\n";
@@ -93,8 +105,8 @@ void Application::countryRecap() const {
         const ElmNegara* current = countryList.first;
         while (current != nullptr) {
             std::cout << "- " << current->negara << " | Kapal: " << current->jumlahKapal
-                      << " | Berat aktif: " << std::fixed << std::setprecision(2)
-                      << current->totalBeratTon << " ton\n";
+                      << " | Berat aktif: " << formatBeratTon(current->totalBeratTon)
+                      << " ton\n";
             current = current->next;
         }
     }

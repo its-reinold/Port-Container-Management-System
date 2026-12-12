@@ -20,6 +20,38 @@
         "MIMode": "lldb"
       },
       "preLaunchTask": "Build Port Console"
+    },
+    {
+      "name": "Debug Port Console (GDB, Multi-Config)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/port_console",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": true,
+      "MIMode": "gdb",
+      "windows": {
+        "program": "${workspaceFolder}\\build\\Debug\\port_console.exe",
+        "MIMode": "gdb"
+      },
+      "osx": {
+        "MIMode": "lldb"
+      },
+      "preLaunchTask": "Build Port Console (Debug Config)"
+    },
+    {
+      "name": "Debug Port Console (MSVC Multi-Config)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}\\build\\Debug\\port_console.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "console": "externalTerminal",
+      "preLaunchTask": "Build Port Console (Debug Config)"
     }
   ]
 }

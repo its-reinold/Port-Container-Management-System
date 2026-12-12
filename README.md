@@ -83,10 +83,11 @@ Folder `build/` dan `build-sanitized/` adalah keluaran lokal dan sengaja tidak d
 ### MLL-00
 
 - `ListKapal.first` dan `ListKapal.last` menunjuk Parent pertama dan terakhir.
-- `ElmKapal` menyimpan data kapal, pointer `next`, dan `firstKontainer`.
-- `ElmKontainer` menyimpan data kontainer aktif dan pointer `next`.
-- Parent disisipkan di akhir melalui `insertLastKapal`; Parent kosong dilepas melalui primitif `deleteKapal`.
-- Child disisipkan di awal daftar kapal melalui `insertFirstKontainer` dan dilepas melalui `detachKontainer`.
+- `ElmKapal` menyimpan data kapal, pointer relasi `next`/`firstKontainer`, serta penanda non-owning `ownerList`.
+- `ElmKontainer` menyimpan data kontainer aktif, pointer relasi `next`, dan penanda non-owning `ownerShip`.
+- Parent disisipkan di akhir melalui `insertLastKapal`; ADT menolak node yang sudah dimiliki list lain atau yang membentuk siklus.
+- Child disisipkan melalui `insertFirstKontainer(daftarKapal, kapal, child)`; ADT memeriksa konteks list, Parent pemilik, ownership Child, dan siklus sebelum mutasi. Child dilepas melalui `detachKontainer`.
+- Penanda ownership tidak menggantikan pointer MLL-00 dan tidak mengubah relasi Parent–Child; keduanya dipakai untuk validasi kepemilikan node.
 - Satu nomor kontainer hanya boleh memiliki satu relasi aktif pada satu waktu.
 
 ### BST
@@ -96,7 +97,7 @@ Folder `build/` dan `build-sanitized/` adalah keluaran lokal dan sengaja tidak d
 - Node BST merepresentasikan registri dengan status `TERDAFTAR`, `DIMUAT`, atau `DIBONGKAR`.
 - Pembongkaran melepas Child dari MLL, tetapi mempertahankan node BST.
 - Penghapusan permanen menghapus Child aktif (bila ada), kemudian node BST.
-- BST tidak menjalankan rotasi AVL/Red-Black. Console menampilkan tinggi dan balance factor sebagai diagnostik ketidakseimbangan.
+- BST tidak menjalankan rotasi AVL/Red-Black. Console menampilkan tinggi dan balance factor sebagai diagnostik; metrik pohon dihitung melalui satu post-order traversal per pemanggilan dan cache tinggi subtree digunakan untuk diagram sideways.
 
 ### Status dan relasi
 
@@ -181,9 +182,9 @@ Jalankan self-test:
 ### Melalui task VS Code
 
 - `Ctrl + Shift + B`: Build Port Console.
-- `Terminal → Run Task → Run Port Console`: build lalu jalankan aplikasi.
+- `Terminal → Run Task → Run Port Console`: build lalu jalankan aplikasi; task mencari executable di `build/Debug/` lalu fallback ke `build/`.
 - `Terminal → Run Task → Run Self Tests`: jalankan CMake/CTest.
-- `F5`: debug dengan GDB (MinGW/Linux) atau LLDB (macOS), sesuai konfigurasi yang tersedia.
+- `F5`: pilih konfigurasi GDB single-config, GDB/LLDB multi-config, atau MSVC multi-config sesuai compiler/generator yang digunakan.
 
 ## Data demo
 
@@ -252,6 +253,7 @@ Ikuti [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GITHUB_PUBLICATION_CHE
 - [`docs/04_RUJUKAN_DAN_VALIDASI.md`](docs/04_RUJUKAN_DAN_VALIDASI.md)
 - [`docs/05_STATUS_VALIDASI.md`](docs/05_STATUS_VALIDASI.md)
 - [`docs/06_GITHUB_PUBLICATION_CHECKLIST.md`](docs/06_GITHUB_PUBLICATION_CHECKLIST.md)
+- [`docs/07_INVENTARIS_REPOSITORY.md`](docs/07_INVENTARIS_REPOSITORY.md)
 - [`docs/08_SECURITY_AND_THREAT_MODEL.md`](docs/08_SECURITY_AND_THREAT_MODEL.md)
 - [`docs/09_GITHUB_ACCOUNT_AND_REPOSITORY_HARDENING.md`](docs/09_GITHUB_ACCOUNT_AND_REPOSITORY_HARDENING.md)
 - [`docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md`](docs/10_AUDIT_KEAMANAN_PRA_UPLOAD.md)

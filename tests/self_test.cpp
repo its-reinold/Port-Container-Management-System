@@ -1,4 +1,5 @@
 #include "application.hpp"
+#include "../src/application_internal.hpp"
 #include "bst.hpp"
 #include "input.hpp"
 #include "mll.hpp"
@@ -9,6 +10,7 @@
 #endif
 #include <cassert>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 
@@ -166,8 +168,8 @@ void testMLL() {
     ElmKontainer* first = createElmKontainer(firstInfo);
     ElmKontainer* second = createElmKontainer(secondInfo);
     assert(first != nullptr && second != nullptr);
-    assert(insertFirstKontainer(ship, first));
-    assert(insertFirstKontainer(ship, second));
+    assert(insertFirstKontainer(list, ship, first));
+    assert(insertFirstKontainer(list, ship, second));
     assert(ship->firstKontainer == second);
     assert(hitungKontainerDariKapal(ship) == 2);
     assert(hitungKapalDariKontainer(list, "MSKU1234565") == 1);
@@ -198,7 +200,7 @@ void testDeleteKapalPrimitive() {
 
     ElmKontainer* child = createElmKontainer(InfoKontainer{"MSKU1234565", 20, "Muatan", 10.0, "Pemilik"});
     assert(child != nullptr);
-    assert(insertFirstKontainer(middle, child));
+    assert(insertFirstKontainer(list, middle, child));
     assert(!deleteKapal(list, "KPL-B"));
     assert(list.first == first && list.last == last);
     assert(middle->firstKontainer == child);
@@ -270,6 +272,37 @@ void testUnbalancedDiagnostics() {
     assert(faktorKeseimbangan(root) == -2);
     assert(jumlahNodeTidakSeimbang(root) == 1);
     clearBST(root);
+}
+
+void testBSTDiagnosticMetrics() {
+    NodeBST* empty = nullptr;
+    assert(tinggiPohonBST(empty) == 0);
+    assert(jumlahNodeBST(empty) == 0);
+    assert(jumlahNodeTidakSeimbang(empty) == 0);
+    assert(faktorKeseimbangan(nullptr) == 0);
+
+    NodeBST* balanced = nullptr;
+    const std::string balancedKeys[] = {"M", "F", "T", "C", "H", "P", "W"};
+    for (const std::string& key : balancedKeys) {
+        assert(insertNodeBST(balanced, makeInfo(key)));
+    }
+    assert(tinggiPohonBST(balanced) == 3);
+    assert(jumlahNodeBST(balanced) == 7);
+    assert(jumlahNodeTidakSeimbang(balanced) == 0);
+    assert(faktorKeseimbangan(balanced) == 0);
+    clearBST(balanced);
+
+    NodeBST* uneven = nullptr;
+    const std::string unevenKeys[] = {"M", "F", "T", "C", "H", "A"};
+    for (const std::string& key : unevenKeys) {
+        assert(insertNodeBST(uneven, makeInfo(key)));
+    }
+    assert(tinggiPohonBST(uneven) == 4);
+    assert(jumlahNodeBST(uneven) == 6);
+    assert(faktorKeseimbangan(uneven) == 2);
+    assert(faktorKeseimbangan(findNodeBST(uneven, "F")) == 1);
+    assert(jumlahNodeTidakSeimbang(uneven) == 1);
+    clearBST(uneven);
 }
 
 void testDemoAndAudit() {
@@ -391,6 +424,174 @@ void testWeightPrecisionRegression() {
 }
 
 
+
+void testMLLOwnershipAndCycleGuards() {
+    ListKapal list{};
+    ListKapal otherList{};
+    createListKapal(list);
+    createListKapal(otherList);
+
+    ElmKapal* first = createElmKapal(InfoKapal{"KPL-OWN-A", "Kapal A", "Indonesia", 5, 0, 0.0});
+    ElmKapal* second = createElmKapal(InfoKapal{"KPL-OWN-B", "Kapal B", "Indonesia", 5, 0, 0.0});
+    ElmKapal* other = createElmKapal(InfoKapal{"KPL-OWN-C", "Kapal C", "Indonesia", 5, 0, 0.0});
+    assert(first != nullptr && second != nullptr && other != nullptr);
+    assert(insertLastKapal(list, first));
+    assert(insertLastKapal(list, second));
+    assert(insertLastKapal(otherList, other));
+    assert(!insertLastKapal(list, first));
+    assert(!insertLastKapal(otherList, first));
+
+    ElmKontainer* child = createElmKontainer(
+        InfoKontainer{"MSKU1234565", 20, "Muatan", 0.00002, "Pemilik"});
+    assert(child != nullptr);
+    assert(insertFirstKontainer(list, first, child));
+    assert(!insertFirstKontainer(list, second, child));
+    assert(!insertFirstKontainer(otherList, other, child));
+
+    assert(!mllHasParentCycle(list));
+    assert(!mllHasChildCycle(first));
+
+    child->next = child;
+    assert(mllHasChildCycle(first));
+    ElmKontainer* rejectedChild = createElmKontainer(
+        InfoKontainer{"CMAU1122332", 20, "Muatan", 0.00003, "Pemilik"});
+    assert(rejectedChild != nullptr);
+    assert(!insertFirstKontainer(list, second, rejectedChild));
+    child->next = nullptr;
+    delete rejectedChild;
+
+    second->next = first;
+    assert(mllHasParentCycle(list));
+    ElmKapal* rejectedParent = createElmKapal(
+        InfoKapal{"KPL-OWN-D", "Kapal D", "Indonesia", 5, 0, 0.0});
+    assert(rejectedParent != nullptr);
+    assert(!insertLastKapal(list, rejectedParent));
+    second->next = nullptr;
+    delete rejectedParent;
+
+    ElmKontainer* detached = detachKontainer(first, "MSKU1234565");
+    assert(detached == child);
+    assert(detached->ownerShip == nullptr);
+    assert(insertFirstKontainer(list, second, detached));
+    assert(second->firstKontainer == detached);
+
+    clearListKapal(list);
+    clearListKapal(otherList);
+}
+
+void testShipAggregateValidationHelpers() {
+    ListKapal list{};
+    createListKapal(list);
+    ElmKapal* ship = createElmKapal(
+        InfoKapal{"KPL-AGG", "Kapal Agregat", "Indonesia", 3, 3, 0.00005});
+    assert(ship != nullptr && insertLastKapal(list, ship));
+
+    ElmKontainer* small = createElmKontainer(
+        InfoKontainer{"MSKU1234565", 20, "A", 0.00002, "Pemilik"});
+    ElmKontainer* large = createElmKontainer(
+        InfoKontainer{"CMAU1122332", 40, "B", 0.00003, "Pemilik"});
+    assert(small != nullptr && large != nullptr);
+    assert(insertFirstKontainer(list, ship, small));
+    assert(insertFirstKontainer(list, ship, large));
+    assert(app_detail::shipChildrenMatchAggregates(*ship));
+
+    assert(!app_detail::relativeWeightEqual(1e-50, 2e-50));
+    assert(app_detail::relativeWeightEqual(1e-50, 1e-50));
+    assert(!app_detail::relativeWeightEqual(1.0, std::numeric_limits<double>::infinity()));
+    assert(!app_detail::relativeWeightEqual(
+        std::numeric_limits<double>::quiet_NaN(),
+        std::numeric_limits<double>::quiet_NaN()));
+
+    const double validWeight = ship->info.totalBeratTon;
+    ship->info.totalBeratTon = std::numeric_limits<double>::infinity();
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.totalBeratTon = -std::numeric_limits<double>::infinity();
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.totalBeratTon = std::numeric_limits<double>::quiet_NaN();
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.totalBeratTon = -validWeight;
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.totalBeratTon = validWeight;
+
+    ship->info.teuTerpakai = 2;
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.teuTerpakai = 3;
+    ship->info.kapasitasTEU = 2;
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.kapasitasTEU = 3;
+
+    small->next = large;
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    small->next = nullptr;
+
+    assert(app_detail::shipChildrenMatchAggregates(*ship));
+    clearListKapal(list);
+}
+
+void testTransshipmentChecksBothShipAggregates() {
+    ListKapal list{};
+    createListKapal(list);
+
+    ElmKapal* source = createElmKapal(
+        InfoKapal{"KPL-TRANS-SOURCE", "Kapal Asal", "Indonesia", 5, 2, 20.0});
+    ElmKapal* destination = createElmKapal(
+        InfoKapal{"KPL-TRANS-DEST", "Kapal Tujuan", "Indonesia", 5, 1, 10.0});
+    assert(source != nullptr && destination != nullptr);
+    assert(insertLastKapal(list, source));
+    assert(insertLastKapal(list, destination));
+
+    ElmKontainer* sourceChild = createElmKontainer(
+        InfoKontainer{"MSKU1234565", 40, "Muatan asal", 20.0, "Pemilik Asal"});
+    ElmKontainer* destinationChild = createElmKontainer(
+        InfoKontainer{"CMAU1122332", 20, "Muatan tujuan", 10.0, "Pemilik Tujuan"});
+    assert(sourceChild != nullptr && destinationChild != nullptr);
+    assert(insertFirstKontainer(list, source, sourceChild));
+    assert(insertFirstKontainer(list, destination, destinationChild));
+
+    assert(app_detail::shipChildrenMatchAggregates(*source));
+    assert(app_detail::shipChildrenMatchAggregates(*destination));
+
+    source->info.totalBeratTon = 19.0;
+    assert(!app_detail::shipChildrenMatchAggregates(*source));
+    source->info.totalBeratTon = 20.0;
+    assert(app_detail::shipChildrenMatchAggregates(*source));
+
+    destination->info.teuTerpakai = 0;
+    assert(!app_detail::shipChildrenMatchAggregates(*destination));
+    destination->info.teuTerpakai = 1;
+    destination->info.totalBeratTon = 9.5;
+    assert(!app_detail::shipChildrenMatchAggregates(*destination));
+    destination->info.totalBeratTon = 10.0;
+    assert(app_detail::shipChildrenMatchAggregates(*destination));
+
+    clearListKapal(list);
+}
+
+void testAdaptiveWeightFormatterAndHeaviestReport() {
+    assert(formatBeratTon(0.0) == "0.00");
+    assert(formatBeratTon(0.30) == "0.30");
+    assert(formatBeratTon(0.00002) == "2e-05");
+    assert(formatBeratTon(1e-50) == "1e-50");
+
+    const std::string transcript = runInputSession(
+        "2\n"
+        "1\nKPL-LOW\nKapal Ringan\nIndonesia\n5\n"
+        "1\nKPL-HIGH\nKapal Berat\nIndonesia\n5\n"
+        "2\nMSKU1234565\n20\n0.00002\nPemilik A\n"
+        "3\nKPL-LOW\nMSKU1234565\nMuatan A\n"
+        "2\nCMAU1122332\n20\n0.00003\nPemilik B\n"
+        "3\nKPL-HIGH\nCMAU1122332\nMuatan B\n"
+        "7\n"
+        "0\n");
+    const std::size_t reportStart = transcript.find("LAPORAN 1 — KAPAL");
+    const std::size_t reportEnd = transcript.find("LAPORAN 2 — PEMILIK", reportStart);
+    assert(reportStart != std::string::npos && reportEnd != std::string::npos);
+    const std::string heaviestReport = transcript.substr(reportStart, reportEnd - reportStart);
+    assert(heaviestReport.find("KPL-HIGH | Kapal Berat | 3e-05 ton") != std::string::npos);
+    assert(heaviestReport.find("KPL-LOW") == std::string::npos);
+    assert(heaviestReport.find("0.00 ton") == std::string::npos);
+}
+
 int isoLetterValueForTest(char target) {
     int currentValue = 10;
     for (char letter = 'A'; letter <= 'Z'; ++letter) {
@@ -498,8 +699,13 @@ int main() {
     testBST();
     testMLL();
     testDeleteKapalPrimitive();
+    testMLLOwnershipAndCycleGuards();
+    testShipAggregateValidationHelpers();
+    testTransshipmentChecksBothShipAggregates();
+    testAdaptiveWeightFormatterAndHeaviestReport();
     testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
+    testBSTDiagnosticMetrics();
     testDemoAndAudit();
     testInteractiveWorkflow();
     testCapacityAndDuplicateProtection();

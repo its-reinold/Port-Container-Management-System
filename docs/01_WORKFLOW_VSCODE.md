@@ -92,15 +92,15 @@ hanya dapat dilihat melalui tautan browser yang dicantumkan oleh aplikasi.
 
 | File | Tanggung jawab |
 |---|---|
-| `include/models.hpp` | Deklarasi `InfoKapal`, `InfoKontainer`, `ElmKapal`, `ElmKontainer`, `ListKapal`, `InfoBST`, `NodeBST`, dan list bantu. |
-| `src/mll.cpp` | Operasi MLL-00, insert Parent/Child, pencarian, detach, traversal, cleanup. |
-| `src/bst.cpp` | Registri BST, insert/search/delete tiga kasus, traversal, height, balance factor, cleanup. |
+| `include/models.hpp` | Deklarasi tipe data MLL/BST; `ElmKapal::ownerList` dan `ElmKontainer::ownerShip` adalah penanda ownership non-owning untuk guard ADT. |
+| `src/mll.cpp` | Operasi MLL-00, guard ownership saat insert, deteksi siklus Floyd, pencarian, detach, traversal, cleanup. |
+| `src/bst.cpp` | Registri BST, insert/search/delete tiga kasus, traversal, metrik height/count satu post-order pass, balance factor, cleanup. |
 | `src/validation.cpp` | Normalisasi teks, format nomor, check digit, konversi TEU. |
 | `src/input.cpp` | Pembacaan baris berbatas melalui `std::cin.get` dan validasi format angka. |
 | `src/application.cpp` | Menu utama, lifecycle aplikasi, dan dispatch antarfitur. |
 | `src/application_ships.cpp` | Registrasi, penghapusan, dan statistik kapal. |
 | `src/application_containers.cpp` | Registrasi, muat/bongkar, tracking, dan penghapusan kontainer. |
-| `src/application_transactions.cpp` | Transshipment antarkapal. |
+| `src/application_transactions.cpp` | Transshipment antarkapal; hitung ulang agregat Child seluruh kapal asal dan tujuan sebelum detach/mutasi. |
 | `src/application_reports.cpp` | Laporan berat kapal, rekap pemilik, dan negara. |
 | `src/application_bst.cpp` | Menu operasi serta diagnostik BST. |
 | `src/application_audit.cpp` | Data demo dan audit konsistensi MLL-BST. |
@@ -112,10 +112,16 @@ hanya dapat dilihat melalui tautan browser yang dicantumkan oleh aplikasi.
 
 1. Build melalui `Ctrl+Shift+B`.
 2. Buka tab **Run and Debug**.
-3. Pilih `Debug Port Console (GDB)`.
+3. Pilih konfigurasi sesuai generator:
+   - `Debug Port Console (GDB)` untuk single-config di `build/`;
+   - `Debug Port Console (GDB, Multi-Config)` untuk GDB/MinGW atau LLDB dengan output `build/Debug/`;
+   - `Debug Port Console (MSVC Multi-Config)` untuk Visual Studio/MSVC dengan output `build/Debug/port_console.exe`.
 4. Pasang breakpoint di `loadContainerInternal`, `unloadContainerInternal`,
    `transshipment`, atau `runIntegrityAudit`.
 5. Tekan `F5`; gunakan terminal eksternal untuk memasukkan data.
 
-Pastikan debugger GDB tersedia pada PATH. Jika tidak, jalankan melalui terminal
-terlebih dahulu dan tetap gunakan breakpoint setelah konfigurasi debugger.
+Task `Run Port Console` memilih executable yang ada di `build/Debug/` terlebih
+dahulu, kemudian fallback ke `build/`. Task `Build Port Console (Debug Config)`
+menjalankan `cmake --build --config Debug`, yang dapat dipakai pada generator
+single-config maupun multi-config. Pastikan debugger yang dipilih tersedia pada
+PATH; GDB/LLDB dan MSVC debugger memakai konfigurasi launch yang berbeda.

@@ -2,11 +2,13 @@
 #define APPLICATION_INTERNAL_HPP
 
 #include "models.hpp"
+#include "mll.hpp"
 #include "validation.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <iostream>
+#include <limits>
 #include <new>
 #include <string>
 
@@ -25,8 +27,43 @@ inline void printLine() {
 inline bool sameContainerData(const InfoKontainer& child, const InfoBST& registry) {
     return child.nomorKontainer == registry.nomorKontainer &&
            child.ukuranKaki == registry.ukuranKaki &&
-           hampirSama(child.beratTon, registry.beratTon) &&
+           child.beratTon == registry.beratTon &&
            child.pemilik == registry.pemilik;
+}
+
+inline bool relativeWeightEqual(double left, double right) {
+    if (!std::isfinite(left) || !std::isfinite(right)) return false;
+    if (left == right) return true;
+    const double scale = (std::fabs(left) > std::fabs(right))
+                             ? std::fabs(left) : std::fabs(right);
+    return scale > 0.0 && std::fabs(left - right) <= scale * 1e-12;
+}
+
+inline bool shipChildrenMatchAggregates(const ElmKapal& ship) {
+    if (mllHasChildCycle(&ship) || ship.info.kapasitasTEU <= 0 ||
+        ship.info.teuTerpakai < 0 || ship.info.teuTerpakai > ship.info.kapasitasTEU ||
+        !std::isfinite(ship.info.totalBeratTon) || ship.info.totalBeratTon < 0.0) {
+        return false;
+    }
+    int calculatedTEU = 0;
+    double calculatedWeight = 0.0;
+    const ElmKontainer* child = ship.firstKontainer;
+    while (child != nullptr) {
+        const int requiredTEU = kebutuhanTEU(child->info.ukuranKaki);
+        if (child->ownerShip != &ship || requiredTEU < 1 ||
+            !isPositiveFinite(child->info.beratTon) ||
+            child->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
+            calculatedTEU > std::numeric_limits<int>::max() - requiredTEU) {
+            return false;
+        }
+        calculatedTEU += requiredTEU;
+        calculatedWeight += child->info.beratTon;
+        if (!std::isfinite(calculatedWeight)) return false;
+        child = child->next;
+    }
+    return calculatedTEU == ship.info.teuTerpakai &&
+           calculatedTEU <= ship.info.kapasitasTEU &&
+           relativeWeightEqual(calculatedWeight, ship.info.totalBeratTon);
 }
 
 inline bool tambahAtauHitungPemilik(ListPemilik& list, const std::string& name) {

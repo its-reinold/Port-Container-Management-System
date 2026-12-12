@@ -2,6 +2,8 @@
 
 #include <cctype>
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 
 std::string trimText(const std::string& value) {
     std::size_t first = 0;
@@ -186,4 +188,13 @@ bool isPositiveFinite(double value) {
 
 bool hampirSama(double left, double right, double epsilon) {
     return std::fabs(left - right) <= epsilon;
+}
+
+std::string formatBeratTon(double value) {
+    std::ostringstream formatted;
+    if (value == 0.0) formatted << "0.00";
+    else if (std::isfinite(value) && std::fabs(value) < 0.01)
+        formatted << std::setprecision(12) << std::defaultfloat << value;
+    else formatted << std::fixed << std::setprecision(2) << value;
+    return formatted.str();
 }

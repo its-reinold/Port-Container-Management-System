@@ -45,3 +45,22 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build --build-config Debug --output-on-failure
+
+  sanitizer:
+    name: ASan and UBSan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configure sanitized build
+        run: cmake -S . -B build-sanitized -DCMAKE_BUILD_TYPE=Debug -DPORT_ENABLE_SANITIZERS=ON -DPORT_WARNINGS_AS_ERRORS=ON
+
+      - name: Build sanitized targets
+        run: cmake --build build-sanitized --config Debug --parallel 2
+
+      - name: Run sanitized tests
+        run: ctest --test-dir build-sanitized --build-config Debug --output-on-failure
