@@ -1,4 +1,5 @@
 #include "application.hpp"
+#include "../src/application_internal.hpp"
 #include "bst.hpp"
 #include "input.hpp"
 #include "mll.hpp"
@@ -272,6 +273,47 @@ void testUnbalancedDiagnostics() {
     clearBST(root);
 }
 
+void testBSTDiagnosticMetrics() {
+    NodeBST* empty = nullptr;
+    assert(tinggiPohonBST(empty) == 0);
+    assert(jumlahNodeBST(empty) == 0);
+    assert(jumlahNodeTidakSeimbang(empty) == 0);
+    assert(faktorKeseimbangan(nullptr) == 0);
+
+    NodeBST* balanced = nullptr;
+    const std::string balancedKeys[] = {"M", "F", "T", "C", "H", "P", "W"};
+    for (const std::string& key : balancedKeys) {
+        assert(insertNodeBST(balanced, makeInfo(key)));
+    }
+    assert(tinggiPohonBST(balanced) == 3);
+    assert(jumlahNodeBST(balanced) == 7);
+    assert(jumlahNodeTidakSeimbang(balanced) == 0);
+    assert(faktorKeseimbangan(balanced) == 0);
+    clearBST(balanced);
+
+    NodeBST* uneven = nullptr;
+    const std::string unevenKeys[] = {"M", "F", "T", "C", "H", "A"};
+    for (const std::string& key : unevenKeys) {
+        assert(insertNodeBST(uneven, makeInfo(key)));
+    }
+    assert(tinggiPohonBST(uneven) == 4);
+    assert(jumlahNodeBST(uneven) == 6);
+    assert(faktorKeseimbangan(uneven) == 2);
+    assert(faktorKeseimbangan(findNodeBST(uneven, "F")) == 1);
+    assert(jumlahNodeTidakSeimbang(uneven) == 1);
+    clearBST(uneven);
+}
+
+void testContainerMetadataRequiresExactMatch() {
+    InfoKontainer child{"MSKU1234565", 20, "Muatan uji", 0.00002, "Pemilik Uji"};
+    InfoBST registry{"MSKU1234565", 20, 0.00002, "Pemilik Uji",
+                     StatusKontainer::DIMUAT, "KPL-TEST"};
+    assert(app_detail::sameContainerData(child, registry));
+
+    registry.beratTon = 0.00003;
+    assert(!app_detail::sameContainerData(child, registry));
+}
+
 void testDemoAndAudit() {
     Application app;
     std::ostringstream output;
@@ -427,6 +469,30 @@ std::string makeContainerNumberForTest(unsigned int serial) {
     return firstTen + static_cast<char>('0' + checkDigit);
 }
 
+void testSmallWeightReportDoesNotCreateFalseTie() {
+    const std::string containerA = makeContainerNumberForTest(11U);
+    const std::string containerB = makeContainerNumberForTest(12U);
+    const std::string containerC = makeContainerNumberForTest(13U);
+
+    std::ostringstream input;
+    input << "2\n"
+          << "1\nKPL-SMALL-A\nKapal A\nIndonesia\n2\n"
+          << "1\nKPL-SMALL-B\nKapal B\nIndonesia\n2\n"
+          << "1\nKPL-SMALL-C\nKapal C\nIndonesia\n2\n"
+          << "2\n" << containerA << "\n20\n0.00002\nPemilik A\n"
+          << "2\n" << containerB << "\n20\n0.00003\nPemilik B\n"
+          << "2\n" << containerC << "\n20\n0.00003\nPemilik C\n"
+          << "3\nKPL-SMALL-A\n" << containerA << "\nMuatan A\n"
+          << "3\nKPL-SMALL-B\n" << containerB << "\nMuatan B\n"
+          << "3\nKPL-SMALL-C\n" << containerC << "\nMuatan C\n"
+          << "7\n0\n";
+
+    const std::string transcript = runInputSession(input.str());
+    assert(transcript.find("- KPL-SMALL-A | Kapal A |") == std::string::npos);
+    assert(transcript.find("- KPL-SMALL-B | Kapal B | 3e-05 ton") != std::string::npos);
+    assert(transcript.find("- KPL-SMALL-C | Kapal C | 3e-05 ton") != std::string::npos);
+}
+
 void testTinyPositiveResidualAfterUnload() {
     const std::string transcript = runInputSession(
         "2\n"
@@ -500,6 +566,8 @@ int main() {
     testDeleteKapalPrimitive();
     testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
+    testBSTDiagnosticMetrics();
+    testContainerMetadataRequiresExactMatch();
     testDemoAndAudit();
     testInteractiveWorkflow();
     testCapacityAndDuplicateProtection();
@@ -509,6 +577,7 @@ int main() {
     testTinyPositiveResidualAfterTransshipment();
     testTinyPositiveResidualAfterPermanentDelete();
     testManyDecimalWeightAggregates();
+    testSmallWeightReportDoesNotCreateFalseTie();
     testCaseInsensitiveOwnerAndCountryGrouping();
     testContainerSizeRejectedBeforeOtherDetails();
     testExternalReferenceMenuIsSeparate();
