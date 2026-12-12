@@ -78,6 +78,16 @@ inline bool shipChildrenMatchAggregates(const ElmKapal& ship) {
            relativeWeightEqual(calculatedWeight, ship.info.totalBeratTon);
 }
 
+// Historical BST references keep a ship code reserved after its Parent is deleted.
+inline bool bstReferencesShipCode(const NodeBST* node, const std::string& shipCode) {
+    if (node == nullptr) {
+        return false;
+    }
+    return node->info.kodeKapal == shipCode ||
+           bstReferencesShipCode(node->left, shipCode) ||
+           bstReferencesShipCode(node->right, shipCode);
+}
+
 inline bool tambahAtauHitungPemilik(ListPemilik& list, const std::string& name) {
     const std::string displayName = normalizeDisplayText(name);
     const std::string comparisonKey = normalizeGroupingKey(displayName);
