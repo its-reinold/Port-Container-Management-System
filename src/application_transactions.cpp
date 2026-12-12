@@ -86,24 +86,18 @@ void Application::transshipment(bool& running) {
                     valid = false;
                     message = "Pelepasan dari kapal asal gagal; data tidak diubah.";
                 } else {
-                    const int required = kebutuhanTEU(moved->info.ukuranKaki);
-                    source->info.teuTerpakai -= required;
-                    source->info.totalBeratTon -= moved->info.beratTon;
-                    if (source->info.totalBeratTon < 0.0 &&
-                        source->info.totalBeratTon > -WEIGHT_ROUNDING_TOLERANCE_TON) {
-                        source->info.totalBeratTon = 0.0;
-                    }
+                    recomputeShipAggregates(*source);
                     if (insertFirstKontainer(daftarKapal_, destination, moved)) {
-                        destination->info.teuTerpakai += required;
-                        destination->info.totalBeratTon += moved->info.beratTon;
+                        recomputeShipAggregates(*destination);
                         record->info.kodeKapal = destinationCode;
                         message = "Transshipment berhasil. Status tetap DIMUAT; Child berpindah ke kapal tujuan.";
                     } else {
-                        insertFirstKontainer(daftarKapal_, source, moved);
-                        source->info.teuTerpakai += required;
-                        source->info.totalBeratTon += moved->info.beratTon;
+                        const bool restored = insertFirstKontainer(daftarKapal_, source, moved);
+                        recomputeShipAggregates(*source);
                         valid = false;
-                        message = "Insert pada kapal tujuan gagal; Child dikembalikan ke kapal asal.";
+                        message = restored
+                            ? "Insert pada kapal tujuan gagal; Child dikembalikan ke kapal asal."
+                            : "Insert kapal tujuan dan pemulihan kapal asal gagal; audit integritas diperlukan.";
                     }
                 }
             }
