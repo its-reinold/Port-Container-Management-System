@@ -30,6 +30,7 @@ jobs:
         with:
           languages: cpp
           build-mode: manual
+          trap-caching: 'false'
 
       - name: Build project for analysis
         run: |
