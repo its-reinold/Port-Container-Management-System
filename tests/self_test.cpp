@@ -274,6 +274,37 @@ void testUnbalancedDiagnostics() {
     clearBST(root);
 }
 
+void testBSTDiagnosticMetrics() {
+    NodeBST* empty = nullptr;
+    assert(tinggiPohonBST(empty) == 0);
+    assert(jumlahNodeBST(empty) == 0);
+    assert(jumlahNodeTidakSeimbang(empty) == 0);
+    assert(faktorKeseimbangan(nullptr) == 0);
+
+    NodeBST* balanced = nullptr;
+    const std::string balancedKeys[] = {"M", "F", "T", "C", "H", "P", "W"};
+    for (const std::string& key : balancedKeys) {
+        assert(insertNodeBST(balanced, makeInfo(key)));
+    }
+    assert(tinggiPohonBST(balanced) == 3);
+    assert(jumlahNodeBST(balanced) == 7);
+    assert(jumlahNodeTidakSeimbang(balanced) == 0);
+    assert(faktorKeseimbangan(balanced) == 0);
+    clearBST(balanced);
+
+    NodeBST* uneven = nullptr;
+    const std::string unevenKeys[] = {"M", "F", "T", "C", "H", "A"};
+    for (const std::string& key : unevenKeys) {
+        assert(insertNodeBST(uneven, makeInfo(key)));
+    }
+    assert(tinggiPohonBST(uneven) == 4);
+    assert(jumlahNodeBST(uneven) == 6);
+    assert(faktorKeseimbangan(uneven) == 2);
+    assert(faktorKeseimbangan(findNodeBST(uneven, "F")) == 1);
+    assert(jumlahNodeTidakSeimbang(uneven) == 1);
+    clearBST(uneven);
+}
+
 void testDemoAndAudit() {
     Application app;
     std::ostringstream output;
@@ -497,6 +528,45 @@ void testShipAggregateValidationHelpers() {
     clearListKapal(list);
 }
 
+void testTransshipmentChecksBothShipAggregates() {
+    ListKapal list{};
+    createListKapal(list);
+
+    ElmKapal* source = createElmKapal(
+        InfoKapal{"KPL-TRANS-SOURCE", "Kapal Asal", "Indonesia", 5, 2, 20.0});
+    ElmKapal* destination = createElmKapal(
+        InfoKapal{"KPL-TRANS-DEST", "Kapal Tujuan", "Indonesia", 5, 1, 10.0});
+    assert(source != nullptr && destination != nullptr);
+    assert(insertLastKapal(list, source));
+    assert(insertLastKapal(list, destination));
+
+    ElmKontainer* sourceChild = createElmKontainer(
+        InfoKontainer{"MSKU1234565", 40, "Muatan asal", 20.0, "Pemilik Asal"});
+    ElmKontainer* destinationChild = createElmKontainer(
+        InfoKontainer{"CMAU1122332", 20, "Muatan tujuan", 10.0, "Pemilik Tujuan"});
+    assert(sourceChild != nullptr && destinationChild != nullptr);
+    assert(insertFirstKontainer(list, source, sourceChild));
+    assert(insertFirstKontainer(list, destination, destinationChild));
+
+    assert(app_detail::shipChildrenMatchAggregates(*source));
+    assert(app_detail::shipChildrenMatchAggregates(*destination));
+
+    source->info.totalBeratTon = 19.0;
+    assert(!app_detail::shipChildrenMatchAggregates(*source));
+    source->info.totalBeratTon = 20.0;
+    assert(app_detail::shipChildrenMatchAggregates(*source));
+
+    destination->info.teuTerpakai = 0;
+    assert(!app_detail::shipChildrenMatchAggregates(*destination));
+    destination->info.teuTerpakai = 1;
+    destination->info.totalBeratTon = 9.5;
+    assert(!app_detail::shipChildrenMatchAggregates(*destination));
+    destination->info.totalBeratTon = 10.0;
+    assert(app_detail::shipChildrenMatchAggregates(*destination));
+
+    clearListKapal(list);
+}
+
 void testAdaptiveWeightFormatterAndHeaviestReport() {
     assert(formatBeratTon(0.0) == "0.00");
     assert(formatBeratTon(0.30) == "0.30");
@@ -631,9 +701,11 @@ int main() {
     testDeleteKapalPrimitive();
     testMLLOwnershipAndCycleGuards();
     testShipAggregateValidationHelpers();
+    testTransshipmentChecksBothShipAggregates();
     testAdaptiveWeightFormatterAndHeaviestReport();
     testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
+    testBSTDiagnosticMetrics();
     testDemoAndAudit();
     testInteractiveWorkflow();
     testCapacityAndDuplicateProtection();

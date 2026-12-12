@@ -24,9 +24,9 @@ Karena tidak ada server dan tidak ada autentikasi, istilah "secure" di sini bera
 | Nomor kontainer malformed | Normalisasi dan check digit ISO 6346 | Tidak memeriksa pendaftaran pemilik atau status carrier |
 | Kode kapal aneh | Allowlist A-Z, angka, tanda hubung, panjang tertentu | Format ini adalah aturan aplikasi edukatif |
 | Duplikasi registri | Key BST unik dan penolakan insert duplikat | Tidak ada sinkronisasi multi-user |
-| Relasi Child ganda | Pemeriksaan kardinalitas sebelum transaksi dan audit | Pointer memory corruption eksternal tidak ditangani sebagai kasus operasional |
-| Agregat tidak konsisten | Pre-check transaksi dan audit MLL-BST | Audit tidak menggantikan code review dan test coverage penuh |
-| Kedalaman BST terlalu besar | Batas registri 500 node dan diagnostik imbalance | BST tetap dapat miring; tidak self-balancing |
+| Ownership Child/Parent ganda atau siklus pointer | Marker non-owning `ownerShip`/`ownerList`, penolakan insert node yang sudah dimiliki, pemeriksaan kardinalitas, dan Floyd cycle detection sebelum audit/traversal terkait | Penulisan pointer liar di luar ADT tetap dapat merusak memori; guard aplikasi bukan pemulihan umum dari memory corruption |
+| Agregat tidak konsisten | Pre-check muat/bongkar, hitung ulang seluruh Child kapal asal dan tujuan sebelum transshipment, pre-validasi auto-unload, serta audit MLL-BST | Perbandingan berat agregat memakai toleransi relatif kecil untuk perhitungan `double`; audit dan test tidak menggantikan code review penuh |
+| Kedalaman BST terlalu besar | Batas registri 500 node, diagnostik imbalance, dan satu post-order traversal untuk menghitung metrik tree | BST tetap dapat miring; tidak self-balancing dan biaya operasi key tetap mengikuti tinggi pohon |
 | Kebocoran memori pointer | Destructor, cleanup MLL/BST, ownership tunggal, sanitizer tests | Raw pointers memerlukan kehati-hatian saat fitur dikembangkan |
 | Rahasia ikut terunggah | `.gitignore`, checklist publikasi, CodeQL/CI workflow | Secret scanning/push protection harus diaktifkan pada GitHub bila tersedia |
 | Bug masuk melalui perubahan | Self-test, CI lintas OS, CodeQL workflow | Workflow baru memberikan hasil setelah dijalankan di repository GitHub |
@@ -35,7 +35,7 @@ Karena tidak ada server dan tidak ada autentikasi, istilah "secure" di sini bera
 
 Pemuatan melakukan validasi kapal, registri, status, ukuran, kardinalitas relasi, kapasitas TEU, berat, dan isi muatan sebelum Child dibuat dan pointer dimutasi.
 
-Pembongkaran dan transshipment memastikan status/relasi serta agregat kapal dapat diterima sebelum Child dilepas. Hapus kapal memvalidasi seluruh Child sebelum auto-unload.
+Pembongkaran memastikan status/relasi serta agregat kapal dapat diterima sebelum Child dilepas. Transshipment menghitung ulang seluruh TEU dan berat Child pada kapal asal serta tujuan dan menolak transaksi bila salah satu agregat tidak sinkron sebelum melakukan detach. Hapus kapal memvalidasi ownership, kapasitas, dan agregat seluruh Child sebelum auto-unload.
 
 Menu audit memeriksa pointer first/last, kode kapal unik, validitas Child, jumlah relasi aktif, status BST, kapasitas, agregat TEU/berat, dan urutan key BST.
 
@@ -57,7 +57,7 @@ Project menyiapkan:
 - `.gitignore` untuk output build, credential umum, file lokal, log, dan database.
 - `SECURITY.md` untuk pelaporan kerentanan.
 
-Workflow tersebut belum menghasilkan status CI atau CodeQL sampai repository di-push dan Actions dijalankan. Pengaturan Secret Scanning, push protection, branch protection, dan Dependabot alerts harus diaktifkan melalui pengaturan GitHub apabila tersedia.
+Hasil CI dan CodeQL bersifat spesifik terhadap commit SHA yang memicu workflow. Setelah push atau pull request, periksa tab Actions dan pastikan SHA pada run sama dengan SHA yang sedang direview; keberhasilan commit sebelumnya tidak membuktikan commit baru lulus. Keberadaan file workflow saja juga bukan bukti bahwa job telah berhasil. Pengaturan Secret Scanning, push protection, branch protection, dan Dependabot alerts harus diaktifkan melalui pengaturan GitHub apabila tersedia.
 
 ## 7. Penggunaan yang tidak didukung
 

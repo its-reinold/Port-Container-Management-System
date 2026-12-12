@@ -17,6 +17,21 @@
 using namespace app_detail;
 
 void Application::transshipment(bool& running) {
+    if (mllHasParentCycle(daftarKapal_)) {
+        std::cout << "Transshipment dibatalkan: siklus pointer Parent MLL terdeteksi; audit diperlukan.\n";
+        return;
+    }
+
+    const ElmKapal* cycleCheckShip = daftarKapal_.first;
+    while (cycleCheckShip != nullptr) {
+        if (mllHasChildCycle(cycleCheckShip)) {
+            std::cout << "Transshipment dibatalkan: siklus pointer Child terdeteksi pada kapal "
+                      << cycleCheckShip->info.kodeKapal << "; audit diperlukan.\n";
+            return;
+        }
+        cycleCheckShip = cycleCheckShip->next;
+    }
+
     std::string sourceCode;
     std::string destinationCode;
     std::string rawNumber;
