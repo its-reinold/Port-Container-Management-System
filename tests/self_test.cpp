@@ -1,8 +1,4 @@
-#include <iosfwd>
-#include <string>
-#define private public
 #include "application.hpp"
-#undef private
 #include "../src/application_internal.hpp"
 #include "bst.hpp"
 #include "input.hpp"
@@ -19,6 +15,26 @@
 #include <string>
 
 namespace {
+
+template <typename Tag, typename Tag::type Member>
+struct PrivateMemberAccess {
+    friend typename Tag::type access(Tag) {
+        return Member;
+    }
+};
+
+struct ApplicationShipListAccess {
+    using type = ListKapal Application::*;
+    friend type access(ApplicationShipListAccess);
+};
+
+struct ApplicationBstRootAccess {
+    using type = NodeBST* Application::*;
+    friend type access(ApplicationBstRootAccess);
+};
+
+template struct PrivateMemberAccess<ApplicationShipListAccess, &Application::daftarKapal_>;
+template struct PrivateMemberAccess<ApplicationBstRootAccess, &Application::rootBST_>;
 
 class CinRedirect {
 public:
@@ -491,18 +507,20 @@ void testMLLVerifyAllOwnership() {
 
 void testApplicationPreflightRejectsCorruptOwnershipAtomically() {
     Application app;
+    ListKapal& appShips = app.*access(ApplicationShipListAccess{});
+    NodeBST*& appRegistry = app.*access(ApplicationBstRootAccess{});
     std::ostringstream setupOutput;
     assert(app.loadDemoData(setupOutput));
 
-    ElmKapal* source = findKapal(app.daftarKapal_, "KPL-001");
-    ElmKapal* destination = findKapal(app.daftarKapal_, "KPL-002");
-    ElmKapal* unrelated = findKapal(app.daftarKapal_, "KPL-003");
+    ElmKapal* source = findKapal(appShips, "KPL-001");
+    ElmKapal* destination = findKapal(appShips, "KPL-002");
+    ElmKapal* unrelated = findKapal(appShips, "KPL-003");
     assert(source != nullptr && destination != nullptr && unrelated != nullptr);
     assert(source->firstKontainer != nullptr && destination->firstKontainer != nullptr);
     assert(unrelated->firstKontainer != nullptr);
 
-    ElmKapal* const originalFirst = app.daftarKapal_.first;
-    ElmKapal* const originalLast = app.daftarKapal_.last;
+    ElmKapal* const originalFirst = appShips.first;
+    ElmKapal* const originalLast = appShips.last;
     ElmKapal* const originalSourceNext = source->next;
     ElmKapal* const originalDestinationNext = destination->next;
     ElmKontainer* const originalSourceChild = source->firstKontainer;
@@ -514,14 +532,14 @@ void testApplicationPreflightRejectsCorruptOwnershipAtomically() {
     const double destinationWeight = destination->info.totalBeratTon;
     const int unrelatedTEU = unrelated->info.teuTerpakai;
     const double unrelatedWeight = unrelated->info.totalBeratTon;
-    NodeBST* const registryRecord = findNodeBST(app.rootBST_, "MSKU1234565");
+    NodeBST* const registryRecord = findNodeBST(appRegistry, "MSKU1234565");
     assert(registryRecord != nullptr);
     const StatusKontainer originalStatus = registryRecord->info.status;
     const std::string originalRegistryShip = registryRecord->info.kodeKapal;
 
     // Corruption on a non-participating ship must stop both operations before mutation.
     unrelatedChild->ownerShip = nullptr;
-    assert(!mllVerifyAllOwnership(app.daftarKapal_));
+    assert(!mllVerifyAllOwnership(appShips));
 
     // Run both operations through the public console API. The preflight must
     // reject before either operation asks for transaction/deletion input.
@@ -538,8 +556,8 @@ void testApplicationPreflightRejectsCorruptOwnershipAtomically() {
     assert(transcript.str().find("Penghapusan kapal dibatalkan: preflight integritas ownership MLL gagal") !=
            std::string::npos);
 
-    assert(app.daftarKapal_.first == originalFirst);
-    assert(app.daftarKapal_.last == originalLast);
+    assert(appShips.first == originalFirst);
+    assert(appShips.last == originalLast);
     assert(source->next == originalSourceNext);
     assert(destination->next == originalDestinationNext);
     assert(source->firstKontainer == originalSourceChild);
@@ -555,7 +573,7 @@ void testApplicationPreflightRejectsCorruptOwnershipAtomically() {
     assert(registryRecord->info.kodeKapal == originalRegistryShip);
 
     unrelatedChild->ownerShip = unrelated;
-    assert(mllVerifyAllOwnership(app.daftarKapal_));
+    assert(mllVerifyAllOwnership(appShips));
 }
 
 void testBSTSidewaysDiagnosticsOutputAndMetrics() {
