@@ -17,8 +17,20 @@ namespace app_detail {
 inline constexpr int MAX_SHIP_RECORDS = 500;
 inline constexpr int MAX_CONTAINER_RECORDS = 500;
 inline constexpr double MAX_CONTAINER_WEIGHT_TON = 30.0;
-inline constexpr double WEIGHT_ROUNDING_TOLERANCE_TON = 1e-9;
 inline constexpr std::size_t MAX_CARGO_LENGTH = 120U;
+
+inline void recomputeShipAggregates(ElmKapal& ship) {
+    int calculatedTEU = 0;
+    double calculatedWeight = 0.0;
+    const ElmKontainer* child = ship.firstKontainer;
+    while (child != nullptr) {
+        calculatedTEU += kebutuhanTEU(child->info.ukuranKaki);
+        calculatedWeight += child->info.beratTon;
+        child = child->next;
+    }
+    ship.info.teuTerpakai = calculatedTEU;
+    ship.info.totalBeratTon = calculatedWeight;
+}
 
 inline void printLine() {
     std::cout << std::string(70U, '=') << '\n';
