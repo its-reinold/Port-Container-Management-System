@@ -31,6 +31,17 @@ bool Application::auditRegistryNode(const NodeBST* node, std::ostream& output) c
             output << "[ERROR] Metadata fisik/identitas BST tidak valid untuk " << node->info.nomorKontainer << ".\n";
             valid = false;
         }
+        switch (node->info.status) {
+            case StatusKontainer::TERDAFTAR:
+            case StatusKontainer::DIMUAT:
+            case StatusKontainer::DIBONGKAR:
+                break;
+            default:
+                output << "[ERROR] Nilai enum status kontainer tidak dikenali untuk "
+                       << node->info.nomorKontainer << ".\n";
+                valid = false;
+                break;
+        }
         if (node->info.status == StatusKontainer::TERDAFTAR && !node->info.kodeKapal.empty()) {
             output << "[ERROR] Kontainer TERDAFTAR tidak boleh memiliki kodeKapal aktif/terakhir.\n";
             valid = false;
@@ -64,6 +75,21 @@ bool Application::auditRegistryNode(const NodeBST* node, std::ostream& output) c
 }
 
 bool Application::runIntegrityAudit(std::ostream& output) const {
+    if (mllHasParentCycle(daftarKapal_)) {
+        output << "[ERROR] Siklus pointer terdeteksi pada daftar Parent MLL-00. Audit dihentikan.\n";
+        return false;
+    }
+
+    const ElmKapal* cycleCheckShip = daftarKapal_.first;
+    while (cycleCheckShip != nullptr) {
+        if (mllHasChildCycle(cycleCheckShip)) {
+            output << "[ERROR] Siklus pointer Child terdeteksi pada kapal "
+                   << cycleCheckShip->info.kodeKapal << ". Audit dihentikan.\n";
+            return false;
+        }
+        cycleCheckShip = cycleCheckShip->next;
+    }
+
     bool valid = true;
     const ElmKapal* ship = daftarKapal_.first;
     const ElmKapal* finalShip = nullptr;
@@ -71,11 +97,21 @@ bool Application::runIntegrityAudit(std::ostream& output) const {
 
     while (ship != nullptr) {
         finalShip = ship;
+        if (ship->ownerList != &daftarKapal_) {
+            output << "[ERROR] Parent " << ship->info.kodeKapal
+                   << " memiliki ownerList yang tidak sesuai.\n";
+            valid = false;
+        }
         int calculatedTEU = 0;
         double calculatedWeight = 0.0;
         const ElmKontainer* child = ship->firstKontainer;
         while (child != nullptr) {
             ++totalChildren;
+            if (child->ownerShip != ship) {
+                output << "[ERROR] Child " << child->info.nomorKontainer
+                       << " memiliki ownerShip yang tidak sesuai dengan Parent.\n";
+                valid = false;
+            }
             const int teu = kebutuhanTEU(child->info.ukuranKaki);
             if (teu == -1 || !isPositiveFinite(child->info.beratTon) ||
                 child->info.beratTon > MAX_CONTAINER_WEIGHT_TON) {
@@ -84,6 +120,11 @@ bool Application::runIntegrityAudit(std::ostream& output) const {
             } else {
                 calculatedTEU += teu;
                 calculatedWeight += child->info.beratTon;
+                if (!std::isfinite(calculatedWeight)) {
+                    output << "[ERROR] Akumulasi berat Child tidak finite pada kapal "
+                           << ship->info.kodeKapal << ".\n";
+                    valid = false;
+                }
             }
 
             std::string normalized;
@@ -105,14 +146,11 @@ bool Application::runIntegrityAudit(std::ostream& output) const {
             child = child->next;
         }
 
-        double weightScale = std::fabs(calculatedWeight);
-        const double storedWeightMagnitude = std::fabs(ship->info.totalBeratTon);
-        if (storedWeightMagnitude > weightScale) {
-            weightScale = storedWeightMagnitude;
-        }
-        const double weightTolerance = (weightScale < 1.0) ? 1e-12 : weightScale * 1e-14;
         if (calculatedTEU != ship->info.teuTerpakai ||
-            !hampirSama(calculatedWeight, ship->info.totalBeratTon, weightTolerance)) {
+            !std::isfinite(ship->info.totalBeratTon) ||
+            ship->info.totalBeratTon < 0.0 ||
+            !std::isfinite(calculatedWeight) ||
+            !relativeWeightEqual(calculatedWeight, ship->info.totalBeratTon)) {
             output << "[ERROR] Agregat kapal " << ship->info.kodeKapal
                    << " tidak cocok dengan hasil traversal Child.\n";
             valid = false;

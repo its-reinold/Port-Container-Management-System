@@ -12,5 +12,6 @@ bool validateShipCode(const std::string& rawCode, std::string& normalized, std::
 int kebutuhanTEU(int ukuranKaki);
 bool isPositiveFinite(double value);
 bool hampirSama(double left, double right, double epsilon = 0.0001);
+std::string formatBeratTon(double value);
 
 #endif

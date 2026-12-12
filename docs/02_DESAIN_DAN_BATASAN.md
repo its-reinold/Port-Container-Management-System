@@ -7,8 +7,8 @@ MLL-00 memodelkan hubungan Parent–Child: satu Parent menyimpan satu kapal dan 
 | Elemen | Data dan pointer | Tanggung jawab |
 |---|---|---|
 | `ListKapal` | `first`, `last` | Mengelola awal dan akhir daftar Parent. |
-| `ElmKapal` | `InfoKapal`, `next`, `firstKontainer` | Menyimpan satu Parent dan kepala daftar Child miliknya. |
-| `ElmKontainer` | `InfoKontainer`, `next` | Menyimpan satu kontainer aktif pada Parent. |
+| `ElmKapal` | `InfoKapal`, `next`, `firstKontainer`, `ownerList` | Menyimpan satu Parent, kepala daftar Child, dan penanda non-owning ke ListKapal pemilik. |
+| `ElmKontainer` | `InfoKontainer`, `next`, `ownerShip` | Menyimpan satu kontainer aktif dan penanda non-owning ke Parent pemilik. |
 
 Child hanya berada pada daftar kapal ketika status registrinya `DIMUAT`. Setelah pembongkaran, node Child dilepas dari MLL, sedangkan data registri tetap berada di BST.
 
@@ -18,7 +18,7 @@ MLL-00 sesuai dengan hubungan data yang dimodelkan karena satu kapal dapat memil
 
 Pointer `first` dan `last` pada `ListKapal` menjaga operasi penyisipan Parent di akhir daftar tetap sederhana. Setiap Parent mempunyai `firstKontainer` sendiri, sehingga daftar Child kapal berbeda tidak tercampur.
 
-Konsekuensi pilihan ini juga perlu dipahami: pencarian Parent dan Child tetap memerlukan traversal; pointer harus dijaga agar tidak menggantung; dan node yang dilepas harus dikelola memorinya secara eksplisit. Karena itu transaksi memeriksa relasi MLL–BST sebelum mengubah struktur.
+Konsekuensi pilihan ini juga perlu dipahami: pencarian Parent dan Child tetap memerlukan traversal; pointer harus dijaga agar tidak menggantung; dan node yang dilepas harus dikelola memorinya secara eksplisit. ADT menolak penyisipan node yang sudah memiliki penanda ownership, serta memeriksa siklus Parent/Child dengan Floyd cycle detection sebelum traversal struktural yang relevan. Penanda `ownerList` dan `ownerShip` bersifat non-owning: relasi utama MLL-00 tetap `ListKapal → ElmKapal → ElmKontainer`.
 
 ## 3. BST sebagai registri kontainer
 
@@ -43,6 +43,16 @@ Implementasi sengaja tetap menggunakan BST biasa. Tidak ada rotasi AVL atau Red-
 | `DIBONGKAR` | Kontainer sudah dilepas dari kapal | Tidak ada |
 
 Invariant yang diperiksa menu audit meliputi konsistensi `first/last`, keunikan Parent, keunikan relasi kontainer, kecocokan metadata Child dengan node BST, status BST terhadap keberadaan Child, urutan key BST, kapasitas TEU, serta kesesuaian agregat TEU dan berat dengan hasil traversal Child.
+
+### Aturan perbandingan berat
+
+- **Metadata Child vs BST:** `sameContainerData()` membandingkan `beratTon` dengan exact equality (`child.beratTon == registry.beratTon`). Child dibuat dengan menyalin record registri, sehingga toleransi absolut tidak diperlukan dan dapat menyamarkan metadata yang berbeda.
+- **Agregat Child vs Parent:** nilai tersimpan harus finite dan tidak negatif. Perbandingan hasil penjumlahan `double` menggunakan toleransi relatif `epsilon = 1e-12`: dua nilai dianggap sepadan bila `|a - b| <= max(|a|, |b|) × 1e-12`; nilai yang persis sama juga diterima. Nilai non-finite ditolak sebelum perbandingan.
+- **Laporan kapal terberat:** memakai toleransi relatif yang sama (`1e-12`) untuk menyatakan seri, bukan toleransi absolut `0.0001`. Data agregat non-finite/negatif tidak masuk peringkat dan berat aktual tiap kapal yang seri tetap ditampilkan.
+
+Toleransi relatif tersebut hanya untuk hasil agregasi/perhitungan `double`; toleransi itu tidak digunakan untuk menyamakan metadata Child dengan registri BST.
+
+Sebelum transshipment mengubah pointer, lapisan aplikasi menelusuri seluruh Child kapal asal dan tujuan untuk menghitung ulang TEU dan berat, lalu membandingkannya dengan agregat tersimpan. Transaksi dihentikan bila salah satu kapal memiliki struktur Child, kapasitas, TEU, atau berat agregat yang tidak konsisten.
 
 Empat operasi utama yang dijelaskan dalam desain proyek:
 
@@ -76,12 +86,13 @@ Operasi pointer daftar kapal ditempatkan pada modul `mll.cpp`; lapisan aplikasi 
 |---|---|---|
 | `createListKapal` | Menginisialisasi list kosong | `first` dan `last` menjadi null |
 | `createElmKapal` / `createElmKontainer` | Membuat node Parent / Child | Mengembalikan null bila alokasi gagal |
-| `insertLastKapal` | Menambah Parent di akhir list | Node baru harus terlepas dan belum mempunyai Child |
-| `insertFirstKontainer` | Menambah Child di awal daftar Parent | Parent dan Child harus tersedia; Child belum terhubung |
+| `insertLastKapal` | Menambah Parent di akhir list | Node harus belum dimiliki list lain, terlepas, tanpa Child; list tujuan harus konsisten dan bebas siklus |
+| `insertFirstKontainer` | Menambah Child di awal daftar Parent | List dan Parent tujuan harus cocok; Child harus terlepas dan belum dimiliki Parent lain; struktur diperiksa bebas siklus |
 | `findKapal` / `findKontainer` | Mencari Parent / Child berdasarkan key | Mengembalikan pointer atau null |
 | `detachKontainer` | Melepas Child tanpa menghapusnya | Node yang dilepas dikembalikan kepada pemanggil |
 | `deleteKapal` | Melepas dan menghapus satu Parent | Hanya berhasil jika Parent ditemukan dan tidak memiliki Child |
-| `clearListKapal` | Membersihkan seluruh MLL | Menghapus Child dan Parent untuk cleanup akhir |
+| `mllHasParentCycle` / `mllHasChildCycle` | Mendeteksi siklus pointer dengan Floyd | Berjalan sebelum traversal yang dapat terjebak pada siklus |
+| `clearListKapal` | Membersihkan seluruh MLL | Memutus siklus Parent/Child yang ditemukan sebelum cleanup akhir |
 
 Kebijakan penghapusan kapal dijalankan berurutan: lapisan aplikasi memeriksa seluruh Child dan metadata BST, mengubah status registri menjadi `DIBONGKAR`, menghapus node Child, lalu memanggil primitif `deleteKapal`. Primitif ADT sendiri menolak menghapus Parent yang masih memiliki Child, sehingga node anak tidak terhapus diam-diam.
 
@@ -89,12 +100,16 @@ Kebijakan penghapusan kapal dijalankan berurutan: lapisan aplikasi memeriksa sel
 
 | Operasi | Perkiraan biaya | Keterangan |
 |---|---|---|
-| `insertLastKapal` | `O(1)` | Menggunakan pointer `last` |
-| `insertFirstKontainer` | `O(1)` | Menyisipkan pada kepala Child |
+| `mllHasParentCycle` | `O(P)` | Floyd slow/fast pointer pada daftar Parent |
+| `mllHasChildCycle` | `O(Cp)` | Floyd slow/fast pointer pada daftar Child satu Parent |
+| `insertLastKapal` | `O(P + CΣ)` | Validasi ownership, siklus, dan konsistensi semua node sebelum memakai pointer `last` |
+| `insertFirstKontainer` | `O(P + CΣ)` | Validasi list/Parent pemilik, ownership Child, dan siklus pada seluruh list sebelum menyisipkan |
 | `findKapal` | `O(P)` | P adalah jumlah Parent |
-| `findKontainer` / `detachKontainer` | `O(C)` | C adalah jumlah Child pada satu Parent |
-| `deleteKapal` | `O(P)` | Harus mencari Parent berdasarkan kode |
-| Search/insert/delete BST | `O(h)` | h adalah tinggi BST; terburuk `O(n)` |
+| `findKontainer` / `detachKontainer` | `O(Cp)` | Cp adalah jumlah Child pada satu Parent |
+| `deleteKapal` | `O(P + CΣ)` | Memvalidasi ownership dan siklus seluruh list sebelum mencari Parent dan melepas node |
+| Search/insert/delete BST | `O(h)` | h adalah tinggi BST; terburuk `O(n)`; BST tetap tidak self-balancing |
+
+Keterangan: `P` adalah jumlah Parent, `Cp` adalah jumlah Child pada satu Parent, dan `CΣ` adalah jumlah seluruh Child pada semua Parent di dalam satu `ListKapal`.
 
 ## 9. Validasi input dan batas simulasi
 
