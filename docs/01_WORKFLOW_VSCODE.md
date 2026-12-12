@@ -62,7 +62,8 @@ Input kode kapal + nomor kontainer
                   ↓
     Detach Child dari linked list
                   ↓
-    Kurangi TEU dan total berat kapal
+    Hitung ulang TEU/berat dari Child
+    melalui recomputeShipAggregates(*ship)
                   ↓
       Status BST → DIBONGKAR
                   ↓
