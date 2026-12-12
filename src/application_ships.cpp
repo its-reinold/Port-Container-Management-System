@@ -37,6 +37,8 @@ void Application::addShip(bool& running) {
         std::cout << "Batas simulasi tercapai: maksimal " << MAX_SHIP_RECORDS << " kapal.\n";
     } else if (findKapal(daftarKapal_, code) != nullptr) {
         std::cout << "Ditolak: kode kapal sudah terdaftar.\n";
+    } else if (bstReferencesShipCode(rootBST_, code)) {
+        std::cout << "Ditolak: kode kapal masih dirujuk oleh riwayat kontainer pada BST (kapal aktif/terakhir).\n";
     } else {
         InfoKapal info{code, name, country, capacity, 0, 0.0};
         ElmKapal* node = createElmKapal(info);
