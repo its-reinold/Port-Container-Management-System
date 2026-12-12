@@ -14,13 +14,13 @@ struct BstMetrics {
 
 using BstHeightCache = std::unordered_map<const NodeBST*, int>;
 
-BstMetrics hitungMetrikBST(const NodeBST* root, BstHeightCache* heightCache = nullptr) {
+BstMetrics collectBstDiagnostics(const NodeBST* root, BstHeightCache* heightCache = nullptr) {
     if (root == nullptr) {
         return {0, 0, 0};
     }
 
-    const BstMetrics left = hitungMetrikBST(root->left, heightCache);
-    const BstMetrics right = hitungMetrikBST(root->right, heightCache);
+    const BstMetrics left = collectBstDiagnostics(root->left, heightCache);
+    const BstMetrics right = collectBstDiagnostics(root->right, heightCache);
     const int balance = left.height - right.height;
     const int height = 1 + ((left.height > right.height) ? left.height : right.height);
     const int unbalanced = left.unbalancedNodeCount + right.unbalancedNodeCount +
@@ -31,6 +31,26 @@ BstMetrics hitungMetrikBST(const NodeBST* root, BstHeightCache* heightCache = nu
     }
 
     return {height, 1 + left.nodeCount + right.nodeCount, unbalanced};
+}
+
+struct CachedBstDiagnostics {
+    const NodeBST* root = nullptr;
+    BstMetrics metrics{0, 0, 0};
+    bool valid = false;
+};
+
+thread_local CachedBstDiagnostics lastBstDiagnostics;
+
+void invalidateBstDiagnostics() {
+    lastBstDiagnostics.valid = false;
+    lastBstDiagnostics.root = nullptr;
+}
+
+BstMetrics cachedOrCollectedDiagnostics(const NodeBST* root) {
+    if (lastBstDiagnostics.valid && lastBstDiagnostics.root == root) {
+        return lastBstDiagnostics.metrics;
+    }
+    return collectBstDiagnostics(root);
 }
 
 int tinggiTersimpan(const NodeBST* node, const BstHeightCache& heightCache) {
@@ -92,6 +112,7 @@ bool insertNodeBST(NodeBST*& root, const InfoBST& info) {
                 parent->right = node;
             }
             inserted = true;
+            invalidateBstDiagnostics();
         }
     }
     return inserted;
@@ -189,26 +210,27 @@ static NodeBST* deleteRecursive(NodeBST* node, const std::string& key, bool& del
 bool deleteNodeBST(NodeBST*& root, const std::string& key) {
     bool deleted = false;
     root = deleteRecursive(root, key, deleted);
+    if (deleted) invalidateBstDiagnostics();
     return deleted;
 }
 
 int tinggiPohonBST(const NodeBST* root) {
-    return hitungMetrikBST(root).height;
+    return cachedOrCollectedDiagnostics(root).height;
 }
 
 int jumlahNodeBST(const NodeBST* root) {
-    return hitungMetrikBST(root).nodeCount;
+    return cachedOrCollectedDiagnostics(root).nodeCount;
 }
 
 int faktorKeseimbangan(const NodeBST* node) {
     if (node == nullptr) {
         return 0;
     }
-    return hitungMetrikBST(node->left).height - hitungMetrikBST(node->right).height;
+    return collectBstDiagnostics(node->left).height - collectBstDiagnostics(node->right).height;
 }
 
 int jumlahNodeTidakSeimbang(const NodeBST* root) {
-    return hitungMetrikBST(root).unbalancedNodeCount;
+    return cachedOrCollectedDiagnostics(root).unbalancedNodeCount;
 }
 
 bool validasiUrutanBST(const NodeBST* root, const std::string* lowerBound, const std::string* upperBound) {
@@ -254,16 +276,21 @@ void postorderBST(const NodeBST* root) {
     }
 }
 
+BstDiagnostics bstPrintSidewaysWithAnalysis(const NodeBST* root, int depth) {
+    BstHeightCache heightCache;
+    const BstMetrics metrics = collectBstDiagnostics(root, &heightCache);
+    lastBstDiagnostics = {root, metrics, true};
+    tampilkanMenyampingDenganCache(root, depth, heightCache);
+    return {metrics.nodeCount, metrics.height, metrics.unbalancedNodeCount};
+}
+
 void tampilkanBSTMenyamping(const NodeBST* root, int depth) {
-    if (root != nullptr) {
-        BstHeightCache heightCache;
-        (void)hitungMetrikBST(root, &heightCache);
-        tampilkanMenyampingDenganCache(root, depth, heightCache);
-    }
+    (void)bstPrintSidewaysWithAnalysis(root, depth);
 }
 
 void clearBST(NodeBST*& root) {
     if (root != nullptr) {
+        invalidateBstDiagnostics();
         clearBST(root->left);
         clearBST(root->right);
         delete root;

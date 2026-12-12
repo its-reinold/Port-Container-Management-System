@@ -52,6 +52,12 @@ void Application::addShip(bool& running) {
 }
 
 void Application::deleteShip(bool& running) {
+    if (!mllVerifyAllOwnership(daftarKapal_)) {
+        std::cout << "Penghapusan kapal dibatalkan: preflight integritas ownership MLL gagal "
+                     "(kepemilikan, link Parent/Child, atau siklus pointer). Jalankan audit terlebih dahulu.\n";
+        return;
+    }
+
     std::string code;
     bool confirmed = false;
     if (!readRequiredText("Kode kapal yang akan dihapus: ", code, 24U)) {
@@ -60,21 +66,6 @@ void Application::deleteShip(bool& running) {
     }
 
     code = toUpperAscii(code);
-    if (mllHasParentCycle(daftarKapal_)) {
-        std::cout << "Penghapusan dibatalkan: siklus pointer Parent terdeteksi; audit diperlukan.\n";
-        return;
-    }
-
-    const ElmKapal* topologyShip = daftarKapal_.first;
-    while (topologyShip != nullptr) {
-        if (mllHasChildCycle(topologyShip)) {
-            std::cout << "Penghapusan dibatalkan: siklus pointer Child terdeteksi pada kapal "
-                      << topologyShip->info.kodeKapal << "; audit diperlukan.\n";
-            return;
-        }
-        topologyShip = topologyShip->next;
-    }
-
     ElmKapal* target = findKapal(daftarKapal_, code);
     if (target == nullptr) {
         std::cout << "Kapal tidak ditemukan.\n";

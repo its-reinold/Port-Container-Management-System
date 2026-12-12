@@ -16,6 +16,26 @@
 
 namespace {
 
+template <typename Tag, typename Tag::type Member>
+struct PrivateMemberAccess {
+    friend typename Tag::type access(Tag) {
+        return Member;
+    }
+};
+
+struct ApplicationShipListAccess {
+    using type = ListKapal Application::*;
+    friend type access(ApplicationShipListAccess);
+};
+
+struct ApplicationBstRootAccess {
+    using type = NodeBST* Application::*;
+    friend type access(ApplicationBstRootAccess);
+};
+
+template struct PrivateMemberAccess<ApplicationShipListAccess, &Application::daftarKapal_>;
+template struct PrivateMemberAccess<ApplicationBstRootAccess, &Application::rootBST_>;
+
 class CinRedirect {
 public:
     explicit CinRedirect(std::istream& replacement)
@@ -30,6 +50,22 @@ public:
 
     CinRedirect(const CinRedirect&) = delete;
     CinRedirect& operator=(const CinRedirect&) = delete;
+
+private:
+    std::streambuf* original_;
+};
+
+class CoutRedirect {
+public:
+    explicit CoutRedirect(std::ostream& replacement)
+        : original_(std::cout.rdbuf(replacement.rdbuf())) {}
+
+    ~CoutRedirect() {
+        std::cout.rdbuf(original_);
+    }
+
+    CoutRedirect(const CoutRedirect&) = delete;
+    CoutRedirect& operator=(const CoutRedirect&) = delete;
 
 private:
     std::streambuf* original_;
@@ -425,6 +461,175 @@ void testWeightPrecisionRegression() {
 
 
 
+void testMLLVerifyAllOwnership() {
+    ListKapal list{};
+    createListKapal(list);
+
+    ElmKapal* first = createElmKapal(
+        InfoKapal{"KPL-VERIFY-A", "Kapal A", "Indonesia", 5, 0, 0.0});
+    ElmKapal* second = createElmKapal(
+        InfoKapal{"KPL-VERIFY-B", "Kapal B", "Indonesia", 5, 0, 0.0});
+    assert(first != nullptr && second != nullptr);
+    assert(insertLastKapal(list, first));
+    assert(insertLastKapal(list, second));
+
+    ElmKontainer* childA = createElmKontainer(
+        InfoKontainer{"MSKU1234565", 20, "A", 10.0, "Pemilik"});
+    ElmKontainer* childB = createElmKontainer(
+        InfoKontainer{"CMAU1122332", 20, "B", 10.0, "Pemilik"});
+    assert(childA != nullptr && childB != nullptr);
+    assert(insertFirstKontainer(list, first, childA));
+    assert(insertFirstKontainer(list, second, childB));
+    assert(mllVerifyAllOwnership(list));
+
+    first->ownerList = nullptr;
+    assert(!mllVerifyAllOwnership(list));
+    first->ownerList = &list;
+    assert(mllVerifyAllOwnership(list));
+
+    childA->ownerShip = second;
+    assert(!mllVerifyAllOwnership(list));
+    childA->ownerShip = first;
+    assert(mllVerifyAllOwnership(list));
+
+    childB->next = childB;
+    assert(!mllVerifyAllOwnership(list));
+    childB->next = nullptr;
+    assert(mllVerifyAllOwnership(list));
+
+    second->next = first;
+    assert(!mllVerifyAllOwnership(list));
+    second->next = nullptr;
+    assert(mllVerifyAllOwnership(list));
+
+    clearListKapal(list);
+}
+
+void testApplicationPreflightRejectsCorruptOwnershipAtomically() {
+    Application app;
+    ListKapal& appShips = app.*access(ApplicationShipListAccess{});
+    NodeBST*& appRegistry = app.*access(ApplicationBstRootAccess{});
+    std::ostringstream setupOutput;
+    assert(app.loadDemoData(setupOutput));
+
+    ElmKapal* source = findKapal(appShips, "KPL-001");
+    ElmKapal* destination = findKapal(appShips, "KPL-002");
+    ElmKapal* unrelated = findKapal(appShips, "KPL-003");
+    assert(source != nullptr && destination != nullptr && unrelated != nullptr);
+    assert(source->firstKontainer != nullptr && destination->firstKontainer != nullptr);
+    assert(unrelated->firstKontainer != nullptr);
+
+    ElmKapal* const originalFirst = appShips.first;
+    ElmKapal* const originalLast = appShips.last;
+    ElmKapal* const originalSourceNext = source->next;
+    ElmKapal* const originalDestinationNext = destination->next;
+    ElmKontainer* const originalSourceChild = source->firstKontainer;
+    ElmKontainer* const originalDestinationChild = destination->firstKontainer;
+    ElmKontainer* const unrelatedChild = unrelated->firstKontainer;
+    const int sourceTEU = source->info.teuTerpakai;
+    const int destinationTEU = destination->info.teuTerpakai;
+    const double sourceWeight = source->info.totalBeratTon;
+    const double destinationWeight = destination->info.totalBeratTon;
+    const int unrelatedTEU = unrelated->info.teuTerpakai;
+    const double unrelatedWeight = unrelated->info.totalBeratTon;
+    NodeBST* const registryRecord = findNodeBST(appRegistry, "MSKU1234565");
+    assert(registryRecord != nullptr);
+    const StatusKontainer originalStatus = registryRecord->info.status;
+    const std::string originalRegistryShip = registryRecord->info.kodeKapal;
+
+    // Corruption on a non-participating ship must stop both operations before mutation.
+    unrelatedChild->ownerShip = nullptr;
+    assert(!mllVerifyAllOwnership(appShips));
+
+    // Run both operations through the public console API. The preflight must
+    // reject before either operation asks for transaction/deletion input.
+    std::istringstream input("2\n8\n12\n0\n");
+    std::ostringstream transcript;
+    {
+        CinRedirect inputRedirect(input);
+        CoutRedirect outputRedirect(transcript);
+        app.run();
+    }
+
+    assert(transcript.str().find("Transshipment dibatalkan: preflight integritas ownership MLL gagal") !=
+           std::string::npos);
+    assert(transcript.str().find("Penghapusan kapal dibatalkan: preflight integritas ownership MLL gagal") !=
+           std::string::npos);
+
+    assert(appShips.first == originalFirst);
+    assert(appShips.last == originalLast);
+    assert(source->next == originalSourceNext);
+    assert(destination->next == originalDestinationNext);
+    assert(source->firstKontainer == originalSourceChild);
+    assert(destination->firstKontainer == originalDestinationChild);
+    assert(unrelated->firstKontainer == unrelatedChild);
+    assert(source->info.teuTerpakai == sourceTEU);
+    assert(destination->info.teuTerpakai == destinationTEU);
+    assert(unrelated->info.teuTerpakai == unrelatedTEU);
+    assert(source->info.totalBeratTon == sourceWeight);
+    assert(destination->info.totalBeratTon == destinationWeight);
+    assert(unrelated->info.totalBeratTon == unrelatedWeight);
+    assert(registryRecord->info.status == originalStatus);
+    assert(registryRecord->info.kodeKapal == originalRegistryShip);
+
+    unrelatedChild->ownerShip = unrelated;
+    assert(mllVerifyAllOwnership(appShips));
+}
+
+void testBSTSidewaysDiagnosticsOutputAndMetrics() {
+    NodeBST* empty = nullptr;
+    std::ostringstream output;
+    {
+        CoutRedirect outputRedirect(output);
+        const BstDiagnostics diagnostics = bstPrintSidewaysWithAnalysis(empty);
+        assert(diagnostics.nodeCount == 0);
+        assert(diagnostics.height == 0);
+        assert(diagnostics.unbalancedNodeCount == 0);
+        assert(output.str().empty());
+
+        NodeBST* balanced = nullptr;
+        const std::string balancedKeys[] = {"M", "F", "T", "C", "H", "P", "W"};
+        for (const std::string& key : balancedKeys) {
+            assert(insertNodeBST(balanced, makeInfo(key)));
+        }
+        output.str("");
+        output.clear();
+        const BstDiagnostics balancedMetrics = bstPrintSidewaysWithAnalysis(balanced);
+        assert(balancedMetrics.nodeCount == 7);
+        assert(balancedMetrics.height == 3);
+        assert(balancedMetrics.unbalancedNodeCount == 0);
+        assert(output.str() ==
+               "        W (BF=0)\n"
+               "    T (BF=0)\n"
+               "        P (BF=0)\n"
+               "M (BF=0)\n"
+               "        H (BF=0)\n"
+               "    F (BF=0)\n"
+               "        C (BF=0)\n");
+        clearBST(balanced);
+
+        NodeBST* uneven = nullptr;
+        const std::string unevenKeys[] = {"M", "F", "T", "C", "H", "A"};
+        for (const std::string& key : unevenKeys) {
+            assert(insertNodeBST(uneven, makeInfo(key)));
+        }
+        output.str("");
+        output.clear();
+        const BstDiagnostics unevenMetrics = bstPrintSidewaysWithAnalysis(uneven);
+        assert(unevenMetrics.nodeCount == 6);
+        assert(unevenMetrics.height == 4);
+        assert(unevenMetrics.unbalancedNodeCount == 1);
+        assert(output.str() ==
+               "    T (BF=0)\n"
+               "M (BF=2)\n"
+               "        H (BF=0)\n"
+               "    F (BF=1)\n"
+               "        C (BF=1)\n"
+               "            A (BF=0)\n");
+        clearBST(uneven);
+    }
+}
+
 void testMLLOwnershipAndCycleGuards() {
     ListKapal list{};
     ListKapal otherList{};
@@ -700,12 +905,15 @@ int main() {
     testMLL();
     testDeleteKapalPrimitive();
     testMLLOwnershipAndCycleGuards();
+    testMLLVerifyAllOwnership();
+    testApplicationPreflightRejectsCorruptOwnershipAtomically();
     testShipAggregateValidationHelpers();
     testTransshipmentChecksBothShipAggregates();
     testAdaptiveWeightFormatterAndHeaviestReport();
     testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
     testBSTDiagnosticMetrics();
+    testBSTSidewaysDiagnosticsOutputAndMetrics();
     testDemoAndAudit();
     testInteractiveWorkflow();
     testCapacityAndDuplicateProtection();

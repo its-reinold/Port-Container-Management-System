@@ -10,6 +10,8 @@ bool insertLastKapal(ListKapal& list, ElmKapal* kapal);
 bool insertFirstKontainer(const ListKapal& list, ElmKapal* kapal, ElmKontainer* kontainer);
 bool mllHasParentCycle(const ListKapal& list);
 bool mllHasChildCycle(const ElmKapal* kapal);
+// Verifies the complete singly linked MLL and all non-owning ownership markers.
+bool mllVerifyAllOwnership(const ListKapal& list);
 ElmKapal* findKapal(ListKapal& list, const std::string& kodeKapal);
 const ElmKapal* findKapal(const ListKapal& list, const std::string& kodeKapal);
 ElmKontainer* findKontainer(ElmKapal* kapal, const std::string& nomorKontainer);
