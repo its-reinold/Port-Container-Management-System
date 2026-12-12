@@ -38,6 +38,10 @@ Self-test yang disediakan memeriksa:
 - Berat positif kecil tidak tercetak menjadi 0.00; perbandingan relatif tidak mengikutsertakan kapal yang lebih ringan sebagai false tie.
 - Perbandingan metadata berat Child/BST memakai exact equality karena Child disalin dari record registri.
 - Load data demo dan audit konsistensi awal.
+- \`testAddShipRejectsHistoricalBstShipCodeReuse()\` menghapus kapal yang masih dirujuk BST, lalu memastikan kode historis ditolak saat pendaftaran ulang.
+- \`testMenu5TrackContainer()\` menguji tracking kontainer yang ditemukan dan nomor valid yang tidak ada melalui menu 5.
+- \`testMenu10BstOperations()\` menjalankan traversal, minimum/maksimum, diagram/diagnostik, pencarian berhasil/gagal, dan keluar dari sub-menu 10.
+- \`testTransshipmentRejectsFullDestinationCapacity()\` memastikan kapasitas tujuan penuh menolak transaksi tanpa mengubah Child, agregat, status/kode BST, dan audit.
 
 ## B. Skenario uji manual dari menu
 
@@ -78,7 +82,6 @@ Self-test yang disediakan memeriksa:
 | RT-RECOVERY | Agregat rusak, transaksi ditolak, agregat dipulihkan, transaksi diulang | Penolakan atomik, operasi ulang berhasil, audit OK. |
 | RT-ZERO-SNAP | Load seluruh Child, unload sampai Parent kosong, lalu load ulang | TEU = 0 dan berat = 0.0 secara eksak sebelum load ulang; audit OK. |
 | RT-OWNERSHIP | Uji ownerShip, ownerList, dan Child cycle untuk load/unload/permanent delete | Ketiganya ditolak sebelum mutasi; pointer dipulihkan sebelum cleanup. |
-
 | M-25 | Self-test `deleteKapal` | Parent kosong pertama/tengah/terakhir dapat dihapus; Parent dengan Child ditolak. |
 
 ## C. Smoke test yang dijalankan saat pembuatan
