@@ -62,10 +62,10 @@ Input kode kapal + nomor kontainer
                   ↓
     Detach Child dari linked list
                   ↓
+      Status BST → DIBONGKAR
+                  ↓
     Hitung ulang TEU/berat dari Child
     melalui recomputeShipAggregates(*ship)
-                  ↓
-      Status BST → DIBONGKAR
                   ↓
        Dealokasi Child, BST tetap ada
 ```
