@@ -46,11 +46,14 @@ void invalidateBstDiagnostics() {
     lastBstDiagnostics.root = nullptr;
 }
 
-BstMetrics cachedOrCollectedDiagnostics(const NodeBST* root) {
+BstMetrics getOrComputeBstDiagnostics(const NodeBST* root) {
     if (lastBstDiagnostics.valid && lastBstDiagnostics.root == root) {
         return lastBstDiagnostics.metrics;
     }
-    return collectBstDiagnostics(root);
+
+    const BstMetrics diagnostics = collectBstDiagnostics(root);
+    lastBstDiagnostics = {root, diagnostics, true};
+    return diagnostics;
 }
 
 int tinggiTersimpan(const NodeBST* node, const BstHeightCache& heightCache) {
@@ -215,11 +218,11 @@ bool deleteNodeBST(NodeBST*& root, const std::string& key) {
 }
 
 int tinggiPohonBST(const NodeBST* root) {
-    return cachedOrCollectedDiagnostics(root).height;
+    return getOrComputeBstDiagnostics(root).height;
 }
 
 int jumlahNodeBST(const NodeBST* root) {
-    return cachedOrCollectedDiagnostics(root).nodeCount;
+    return getOrComputeBstDiagnostics(root).nodeCount;
 }
 
 int faktorKeseimbangan(const NodeBST* node) {
@@ -230,7 +233,7 @@ int faktorKeseimbangan(const NodeBST* node) {
 }
 
 int jumlahNodeTidakSeimbang(const NodeBST* root) {
-    return cachedOrCollectedDiagnostics(root).unbalancedNodeCount;
+    return getOrComputeBstDiagnostics(root).unbalancedNodeCount;
 }
 
 bool validasiUrutanBST(const NodeBST* root, const std::string* lowerBound, const std::string* upperBound) {

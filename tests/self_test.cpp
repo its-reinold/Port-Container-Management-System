@@ -341,6 +341,40 @@ void testBSTDiagnosticMetrics() {
     clearBST(uneven);
 }
 
+void testBSTDiagnosticsCacheMissAndMutationInvalidation() {
+    NodeBST* root = nullptr;
+
+    // Singleton case: sequential accessors must populate/reuse diagnostics
+    // without requiring a sideways diagram call first.
+    assert(insertNodeBST(root, makeInfo("M")));
+    assert(tinggiPohonBST(root) == 1);
+    assert(jumlahNodeBST(root) == 1);
+    assert(jumlahNodeTidakSeimbang(root) == 0);
+
+    // Insert invalidates the warm singleton cache. The tree becomes a
+    // three-node left chain with height 3 and one unbalanced node.
+    assert(insertNodeBST(root, makeInfo("F")));
+    assert(insertNodeBST(root, makeInfo("C")));
+    assert(tinggiPohonBST(root) == 3);
+    assert(jumlahNodeBST(root) == 3);
+    assert(jumlahNodeTidakSeimbang(root) == 1);
+
+    // Delete also invalidates the cache; the remaining two-node tree
+    // has height 2 and no node with |BF| > 1.
+    assert(deleteNodeBST(root, "C"));
+    assert(tinggiPohonBST(root) == 2);
+    assert(jumlahNodeBST(root) == 2);
+    assert(jumlahNodeTidakSeimbang(root) == 0);
+
+    // Clear invalidates diagnostics and leaves the accessors with empty-tree
+    // values, again without a sideways diagram call.
+    clearBST(root);
+    assert(root == nullptr);
+    assert(tinggiPohonBST(root) == 0);
+    assert(jumlahNodeBST(root) == 0);
+    assert(jumlahNodeTidakSeimbang(root) == 0);
+}
+
 void testDemoAndAudit() {
     Application app;
     std::ostringstream output;
@@ -500,6 +534,15 @@ void testMLLVerifyAllOwnership() {
     second->next = first;
     assert(!mllVerifyAllOwnership(list));
     second->next = nullptr;
+    assert(mllVerifyAllOwnership(list));
+
+    // The endpoint marker must identify the actual terminal Parent.
+    assert(list.last == second);
+    list.last = first;
+    assert(!mllVerifyAllOwnership(list));
+    list.last = nullptr;
+    assert(!mllVerifyAllOwnership(list));
+    list.last = second;
     assert(mllVerifyAllOwnership(list));
 
     clearListKapal(list);
@@ -913,6 +956,7 @@ int main() {
     testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
     testBSTDiagnosticMetrics();
+    testBSTDiagnosticsCacheMissAndMutationInvalidation();
     testBSTSidewaysDiagnosticsOutputAndMetrics();
     testDemoAndAudit();
     testInteractiveWorkflow();
