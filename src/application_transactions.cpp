@@ -67,20 +67,21 @@ void Application::transshipment(bool& running) {
             } else {
                 const int required = kebutuhanTEU(record->info.ukuranKaki);
                 const ElmKontainer* movingChild = findKontainer(source, number);
-                if (required < 1 || !isPositiveFinite(record->info.beratTon) ||
-                    record->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
-                    source->info.teuTerpakai < required ||
-                    !std::isfinite(source->info.totalBeratTon) ||
-                    source->info.totalBeratTon + WEIGHT_ROUNDING_TOLERANCE_TON < record->info.beratTon) {
+                if (!shipChildrenMatchAggregates(*source)) {
                     valid = false;
-                    message = "Agregat kapal asal tidak konsisten; transshipment dibatalkan.";
-                } else if (destination->info.teuTerpakai < 0 || destination->info.kapasitasTEU <= 0 ||
-                           destination->info.teuTerpakai > destination->info.kapasitasTEU ||
-                           destination->info.teuTerpakai > destination->info.kapasitasTEU - required) {
+                    message = "Agregat TEU/berat kapal asal tidak sinkron dengan seluruh Child; transshipment dibatalkan.";
+                } else if (!shipChildrenMatchAggregates(*destination)) {
+                    valid = false;
+                    message = "Agregat TEU/berat kapal tujuan tidak sinkron dengan seluruh Child; transshipment dibatalkan.";
+                } else if (required < 1 || !isPositiveFinite(record->info.beratTon) ||
+                           record->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
+                           source->info.teuTerpakai < required) {
+                    valid = false;
+                    message = "Data kontainer atau agregat TEU kapal asal tidak valid; transshipment dibatalkan.";
+                } else if (destination->info.teuTerpakai > destination->info.kapasitasTEU - required) {
                     valid = false;
                     message = "Kapasitas kapal tujuan tidak mencukupi.";
-                } else if (!std::isfinite(destination->info.totalBeratTon) ||
-                           destination->info.totalBeratTon < 0.0 || movingChild == nullptr ||
+                } else if (movingChild == nullptr ||
                            static_cast<double>(destination->info.totalBeratTon) + movingChild->info.beratTon >
                                static_cast<double>(std::numeric_limits<double>::max())) {
                     valid = false;
