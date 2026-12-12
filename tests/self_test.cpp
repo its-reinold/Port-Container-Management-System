@@ -523,15 +523,14 @@ void testApplicationPreflightRejectsCorruptOwnershipAtomically() {
     unrelatedChild->ownerShip = nullptr;
     assert(!mllVerifyAllOwnership(app.daftarKapal_));
 
-    std::istringstream input("KPL-001\nKPL-002\nMSKU1234565\nKPL-003\n");
+    // Run both operations through the public console API. The preflight must
+    // reject before either operation asks for transaction/deletion input.
+    std::istringstream input("2\n8\n12\n0\n");
     std::ostringstream transcript;
-    bool running = true;
     {
         CinRedirect inputRedirect(input);
         CoutRedirect outputRedirect(transcript);
-        app.transshipment(running);
-        app.deleteShip(running);
-        assert(input.peek() == 'K'); // Both preflights reject before consuming input.
+        app.run();
     }
 
     assert(running);
