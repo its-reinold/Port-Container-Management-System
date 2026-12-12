@@ -21,6 +21,8 @@ Hitungan ini berasal dari objek tree Git pada commit referensi, bukan dari jumla
 - Dokumen ini ditambahkan setelah baseline untuk mengisi nomor dokumentasi 07. Karena itu, pada branch remediasi yang memuat dokumen ini, jumlah file reguler bertambah satu dan jumlah entri tree juga bertambah satu; hitungan aktual branch harus diperiksa pada tree SHA branch tersebut.
 - Perubahan file yang sudah ada pada PR tidak menambah jumlah entri tree. Penambahan atau penghapusan file baru mengubah hitungan.
 
+Pada pemeriksaan tree SHA branch remediasi `fix/mll-ownership-integrity-20261212` di commit `3365fcf7fcda98a6e4ece8e0b69fbbb1b4b1f90d`, hasilnya **67 entri**: **59 blob (file)** dan **8 tree (direktori)**, dengan `truncated = false`. Perbedaan dari baseline adalah satu file `docs/07_INVENTARIS_REPOSITORY.md`; tidak ada direktori baru.
+
 ## 3. Penomoran dokumentasi
 
 Pada commit referensi, dokumentasi bernomor yang tersedia adalah:

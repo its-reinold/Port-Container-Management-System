@@ -44,6 +44,14 @@ Implementasi sengaja tetap menggunakan BST biasa. Tidak ada rotasi AVL atau Red-
 
 Invariant yang diperiksa menu audit meliputi konsistensi `first/last`, keunikan Parent, keunikan relasi kontainer, kecocokan metadata Child dengan node BST, status BST terhadap keberadaan Child, urutan key BST, kapasitas TEU, serta kesesuaian agregat TEU dan berat dengan hasil traversal Child.
 
+### Aturan perbandingan berat
+
+- **Metadata Child vs BST:** `sameContainerData()` membandingkan `beratTon` dengan exact equality (`child.beratTon == registry.beratTon`). Child dibuat dengan menyalin record registri, sehingga toleransi absolut tidak diperlukan dan dapat menyamarkan metadata yang berbeda.
+- **Agregat Child vs Parent:** nilai tersimpan harus finite dan tidak negatif. Perbandingan hasil penjumlahan `double` menggunakan toleransi relatif `epsilon = 1e-12`: dua nilai dianggap sepadan bila `|a - b| <= max(|a|, |b|) × 1e-12`; nilai yang persis sama juga diterima. Nilai non-finite ditolak sebelum perbandingan.
+- **Laporan kapal terberat:** memakai toleransi relatif yang sama (`1e-12`) untuk menyatakan seri, bukan toleransi absolut `0.0001`. Data agregat non-finite/negatif tidak masuk peringkat dan berat aktual tiap kapal yang seri tetap ditampilkan.
+
+Toleransi relatif tersebut hanya untuk hasil agregasi/perhitungan `double`; toleransi itu tidak digunakan untuk menyamakan metadata Child dengan registri BST.
+
 Sebelum transshipment mengubah pointer, lapisan aplikasi menelusuri seluruh Child kapal asal dan tujuan untuk menghitung ulang TEU dan berat, lalu membandingkannya dengan agregat tersimpan. Transaksi dihentikan bila salah satu kapal memiliki struktur Child, kapasitas, TEU, atau berat agregat yang tidak konsisten.
 
 Empat operasi utama yang dijelaskan dalam desain proyek:
