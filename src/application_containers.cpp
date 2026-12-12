@@ -134,7 +134,7 @@ bool Application::loadContainerInternal(const std::string& shipCode,
         if (child == nullptr) {
             valid = false;
             message = "Alokasi Child gagal. Tidak ada data yang diubah.";
-        } else if (!insertFirstKontainer(ship, child)) {
+        } else if (!insertFirstKontainer(daftarKapal_, ship, child)) {
             delete child;
             valid = false;
             message = "Insert Child gagal. Tidak ada data yang diubah.";
@@ -257,7 +257,7 @@ void Application::unloadContainer(bool& running) {
 void Application::printContainerRecord(const InfoBST& info) const {
     std::cout << "Nomor       : " << info.nomorKontainer << "\n";
     std::cout << "Ukuran      : " << info.ukuranKaki << " kaki (" << kebutuhanTEU(info.ukuranKaki) << " TEU)\n";
-    std::cout << "Berat       : " << std::fixed << std::setprecision(2) << info.beratTon << " ton\n";
+    std::cout << "Berat       : " << formatBeratTon(info.beratTon) << " ton\n";
     std::cout << "Pemilik     : " << info.pemilik << "\n";
     std::cout << "Status lokal: " << statusToString(info.status) << "\n";
     if (!info.kodeKapal.empty()) {

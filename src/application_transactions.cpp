@@ -86,13 +86,13 @@ void Application::transshipment(bool& running) {
                         source->info.totalBeratTon > -WEIGHT_ROUNDING_TOLERANCE_TON) {
                         source->info.totalBeratTon = 0.0;
                     }
-                    if (insertFirstKontainer(destination, moved)) {
+                    if (insertFirstKontainer(daftarKapal_, destination, moved)) {
                         destination->info.teuTerpakai += required;
                         destination->info.totalBeratTon += moved->info.beratTon;
                         record->info.kodeKapal = destinationCode;
                         message = "Transshipment berhasil. Status tetap DIMUAT; Child berpindah ke kapal tujuan.";
                     } else {
-                        insertFirstKontainer(source, moved);
+                        insertFirstKontainer(daftarKapal_, source, moved);
                         source->info.teuTerpakai += required;
                         source->info.totalBeratTon += moved->info.beratTon;
                         valid = false;

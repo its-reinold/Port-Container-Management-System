@@ -1,4 +1,5 @@
 #include "application.hpp"
+#include "application_internal.hpp"
 #include "bst.hpp"
 #include "input.hpp"
 #include "mll.hpp"
@@ -9,6 +10,7 @@
 #endif
 #include <cassert>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 
@@ -166,8 +168,8 @@ void testMLL() {
     ElmKontainer* first = createElmKontainer(firstInfo);
     ElmKontainer* second = createElmKontainer(secondInfo);
     assert(first != nullptr && second != nullptr);
-    assert(insertFirstKontainer(ship, first));
-    assert(insertFirstKontainer(ship, second));
+    assert(insertFirstKontainer(list, ship, first));
+    assert(insertFirstKontainer(list, ship, second));
     assert(ship->firstKontainer == second);
     assert(hitungKontainerDariKapal(ship) == 2);
     assert(hitungKapalDariKontainer(list, "MSKU1234565") == 1);
@@ -198,7 +200,7 @@ void testDeleteKapalPrimitive() {
 
     ElmKontainer* child = createElmKontainer(InfoKontainer{"MSKU1234565", 20, "Muatan", 10.0, "Pemilik"});
     assert(child != nullptr);
-    assert(insertFirstKontainer(middle, child));
+    assert(insertFirstKontainer(list, middle, child));
     assert(!deleteKapal(list, "KPL-B"));
     assert(list.first == first && list.last == last);
     assert(middle->firstKontainer == child);
@@ -391,6 +393,135 @@ void testWeightPrecisionRegression() {
 }
 
 
+
+void testMLLOwnershipAndCycleGuards() {
+    ListKapal list{};
+    ListKapal otherList{};
+    createListKapal(list);
+    createListKapal(otherList);
+
+    ElmKapal* first = createElmKapal(InfoKapal{"KPL-OWN-A", "Kapal A", "Indonesia", 5, 0, 0.0});
+    ElmKapal* second = createElmKapal(InfoKapal{"KPL-OWN-B", "Kapal B", "Indonesia", 5, 0, 0.0});
+    ElmKapal* other = createElmKapal(InfoKapal{"KPL-OWN-C", "Kapal C", "Indonesia", 5, 0, 0.0});
+    assert(first != nullptr && second != nullptr && other != nullptr);
+    assert(insertLastKapal(list, first));
+    assert(insertLastKapal(list, second));
+    assert(insertLastKapal(otherList, other));
+    assert(!insertLastKapal(list, first));
+    assert(!insertLastKapal(otherList, first));
+
+    ElmKontainer* child = createElmKontainer(
+        InfoKontainer{"MSKU1234565", 20, "Muatan", 0.00002, "Pemilik"});
+    assert(child != nullptr);
+    assert(insertFirstKontainer(list, first, child));
+    assert(!insertFirstKontainer(list, second, child));
+    assert(!insertFirstKontainer(otherList, other, child));
+
+    assert(!mllHasParentCycle(list));
+    assert(!mllHasChildCycle(first));
+
+    child->next = child;
+    assert(mllHasChildCycle(first));
+    ElmKontainer* rejectedChild = createElmKontainer(
+        InfoKontainer{"CMAU1122332", 20, "Muatan", 0.00003, "Pemilik"});
+    assert(rejectedChild != nullptr);
+    assert(!insertFirstKontainer(list, second, rejectedChild));
+    child->next = nullptr;
+    delete rejectedChild;
+
+    second->next = first;
+    assert(mllHasParentCycle(list));
+    ElmKapal* rejectedParent = createElmKapal(
+        InfoKapal{"KPL-OWN-D", "Kapal D", "Indonesia", 5, 0, 0.0});
+    assert(rejectedParent != nullptr);
+    assert(!insertLastKapal(list, rejectedParent));
+    second->next = nullptr;
+    delete rejectedParent;
+
+    ElmKontainer* detached = detachKontainer(first, "MSKU1234565");
+    assert(detached == child);
+    assert(detached->ownerShip == nullptr);
+    assert(insertFirstKontainer(list, second, detached));
+    assert(second->firstKontainer == detached);
+
+    clearListKapal(list);
+    clearListKapal(otherList);
+}
+
+void testShipAggregateValidationHelpers() {
+    ListKapal list{};
+    createListKapal(list);
+    ElmKapal* ship = createElmKapal(
+        InfoKapal{"KPL-AGG", "Kapal Agregat", "Indonesia", 3, 3, 0.00005});
+    assert(ship != nullptr && insertLastKapal(list, ship));
+
+    ElmKontainer* small = createElmKontainer(
+        InfoKontainer{"MSKU1234565", 20, "A", 0.00002, "Pemilik"});
+    ElmKontainer* large = createElmKontainer(
+        InfoKontainer{"CMAU1122332", 40, "B", 0.00003, "Pemilik"});
+    assert(small != nullptr && large != nullptr);
+    assert(insertFirstKontainer(list, ship, small));
+    assert(insertFirstKontainer(list, ship, large));
+    assert(app_detail::shipChildrenMatchAggregates(*ship));
+
+    assert(!app_detail::relativeWeightEqual(1e-50, 2e-50));
+    assert(app_detail::relativeWeightEqual(1e-50, 1e-50));
+    assert(!app_detail::relativeWeightEqual(1.0, std::numeric_limits<double>::infinity()));
+    assert(!app_detail::relativeWeightEqual(
+        std::numeric_limits<double>::quiet_NaN(),
+        std::numeric_limits<double>::quiet_NaN()));
+
+    const double validWeight = ship->info.totalBeratTon;
+    ship->info.totalBeratTon = std::numeric_limits<double>::infinity();
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.totalBeratTon = -std::numeric_limits<double>::infinity();
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.totalBeratTon = std::numeric_limits<double>::quiet_NaN();
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.totalBeratTon = -validWeight;
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.totalBeratTon = validWeight;
+
+    ship->info.teuTerpakai = 2;
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.teuTerpakai = 3;
+    ship->info.kapasitasTEU = 2;
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    ship->info.kapasitasTEU = 3;
+
+    small->next = large;
+    assert(!app_detail::shipChildrenMatchAggregates(*ship));
+    small->next = nullptr;
+
+    assert(app_detail::shipChildrenMatchAggregates(*ship));
+    clearListKapal(list);
+}
+
+void testAdaptiveWeightFormatterAndHeaviestReport() {
+    assert(formatBeratTon(0.0) == "0.00");
+    assert(formatBeratTon(0.30) == "0.30");
+    assert(formatBeratTon(0.00002) == "2e-05");
+    assert(formatBeratTon(1e-50) == "1e-50");
+
+    const std::string transcript = runInputSession(
+        "2\n"
+        "1\nKPL-LOW\nKapal Ringan\nIndonesia\n5\n"
+        "1\nKPL-HIGH\nKapal Berat\nIndonesia\n5\n"
+        "2\nMSKU1234565\n20\n0.00002\nPemilik A\n"
+        "3\nKPL-LOW\nMSKU1234565\nMuatan A\n"
+        "2\nCMAU1122332\n20\n0.00003\nPemilik B\n"
+        "3\nKPL-HIGH\nCMAU1122332\nMuatan B\n"
+        "6\n"
+        "0\n");
+    const std::size_t reportStart = transcript.find("LAPORAN 1 — KAPAL");
+    const std::size_t reportEnd = transcript.find("LAPORAN 2 — PEMILIK", reportStart);
+    assert(reportStart != std::string::npos && reportEnd != std::string::npos);
+    const std::string heaviestReport = transcript.substr(reportStart, reportEnd - reportStart);
+    assert(heaviestReport.find("KPL-HIGH | Kapal Berat | 3e-05 ton") != std::string::npos);
+    assert(heaviestReport.find("KPL-LOW") == std::string::npos);
+    assert(heaviestReport.find("0.00 ton") == std::string::npos);
+}
+
 int isoLetterValueForTest(char target) {
     int currentValue = 10;
     for (char letter = 'A'; letter <= 'Z'; ++letter) {
@@ -498,6 +629,9 @@ int main() {
     testBST();
     testMLL();
     testDeleteKapalPrimitive();
+    testMLLOwnershipAndCycleGuards();
+    testShipAggregateValidationHelpers();
+    testAdaptiveWeightFormatterAndHeaviestReport();
     testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
     testDemoAndAudit();
