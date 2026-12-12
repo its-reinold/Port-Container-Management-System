@@ -146,8 +146,7 @@ bool Application::loadContainerInternal(const std::string& shipCode,
             valid = false;
             message = "Insert Child gagal. Tidak ada data yang diubah.";
         } else {
-            ship->info.teuTerpakai += required;
-            ship->info.totalBeratTon += record->info.beratTon;
+            recomputeShipAggregates(*ship);
             record->info.status = StatusKontainer::DIMUAT;
             record->info.kodeKapal = shipCode;
             message = "Pemuatan berhasil. Status BST menjadi DIMUAT.";
@@ -224,22 +223,7 @@ bool Application::unloadContainerInternal(const std::string& shipCode,
             } else {
                 record->info.status = StatusKontainer::DIBONGKAR;
 
-                if (ship->firstKontainer == nullptr) {
-                    // An empty ship must have exact zero aggregates, not a floating-point residue.
-                    ship->info.teuTerpakai = 0;
-                    ship->info.totalBeratTon = 0.0;
-                } else {
-                    int remainingTEU = 0;
-                    double remainingWeight = 0.0;
-                    const ElmKontainer* remaining = ship->firstKontainer;
-                    while (remaining != nullptr) {
-                        remainingTEU += kebutuhanTEU(remaining->info.ukuranKaki);
-                        remainingWeight += remaining->info.beratTon;
-                        remaining = remaining->next;
-                    }
-                    ship->info.teuTerpakai = remainingTEU;
-                    ship->info.totalBeratTon = remainingWeight;
-                }
+                recomputeShipAggregates(*ship);
 
                 delete detached;
                 message = "Pembongkaran berhasil. BST dipertahankan dengan status DIBONGKAR.";
@@ -408,22 +392,7 @@ void Application::permanentDeleteContainer(bool& running) {
             return;
         }
 
-        if (ownerShip->firstKontainer == nullptr) {
-            // Normalize the empty Parent to exact zero after its last Child is removed.
-            ownerShip->info.teuTerpakai = 0;
-            ownerShip->info.totalBeratTon = 0.0;
-        } else {
-            int remainingTEU = 0;
-            double remainingWeight = 0.0;
-            const ElmKontainer* remaining = ownerShip->firstKontainer;
-            while (remaining != nullptr) {
-                remainingTEU += kebutuhanTEU(remaining->info.ukuranKaki);
-                remainingWeight += remaining->info.beratTon;
-                remaining = remaining->next;
-            }
-            ownerShip->info.teuTerpakai = remainingTEU;
-            ownerShip->info.totalBeratTon = remainingWeight;
-        }
+        recomputeShipAggregates(*ownerShip);
         delete detached;
     }
 
