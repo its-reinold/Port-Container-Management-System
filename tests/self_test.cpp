@@ -1,5 +1,5 @@
 #include "application.hpp"
-#include "application_internal.hpp"
+#include "../src/application_internal.hpp"
 #include "bst.hpp"
 #include "input.hpp"
 #include "mll.hpp"
