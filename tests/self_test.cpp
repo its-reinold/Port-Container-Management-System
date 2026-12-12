@@ -220,6 +220,7 @@ void testMLL() {
 }
 
 std::string runInputSession(const std::string& input);
+std::string runExistingApplicationSession(Application& app, const std::string& input);
 std::size_t countOccurrences(const std::string& text, const std::string& value);
 
 void testDeleteKapalPrimitive() {
@@ -394,6 +395,17 @@ std::string runInputSession(const std::string& input) {
         app.run();
     }
     std::cout.rdbuf(oldOutput);
+    return output.str();
+}
+
+std::string runExistingApplicationSession(Application& app, const std::string& input) {
+    std::istringstream source(input);
+    std::ostringstream output;
+    {
+        CinRedirect inputRedirect(source);
+        CoutRedirect outputRedirect(output);
+        app.run();
+    }
     return output.str();
 }
 
@@ -815,6 +827,118 @@ void testTransshipmentChecksBothShipAggregates() {
     clearListKapal(list);
 }
 
+void prepareAggregatePreflightApplication(Application& app, bool active,
+                                          ElmKapal*& ship, ElmKontainer*& child,
+                                          NodeBST*& record) {
+    ListKapal& ships = app.*access(ApplicationShipListAccess{});
+    NodeBST*& registry = app.*access(ApplicationBstRootAccess{});
+
+    ship = createElmKapal(
+        InfoKapal{"KPL-AGG-PREFLIGHT", "Kapal Uji", "Indonesia", 5, 0, 0.0});
+    assert(ship != nullptr);
+    assert(insertLastKapal(ships, ship));
+
+    child = nullptr;
+    if (active) {
+        child = createElmKontainer(
+            InfoKontainer{"MSKU1234565", 20, "Muatan Uji", 10.0, "Pemilik Uji"});
+        assert(child != nullptr);
+        assert(insertFirstKontainer(ships, ship, child));
+        ship->info.teuTerpakai = 1;
+        ship->info.totalBeratTon = 10.0;
+    }
+
+    const InfoBST info{"MSKU1234565", 20, 10.0, "Pemilik Uji",
+                       active ? StatusKontainer::DIMUAT : StatusKontainer::TERDAFTAR,
+                       active ? "KPL-AGG-PREFLIGHT" : ""};
+    assert(insertNodeBST(registry, info));
+    record = findNodeBST(registry, "MSKU1234565");
+    assert(record != nullptr);
+}
+
+void testLoadRejectsCorruptShipAggregateAtomically() {
+    Application app;
+    ElmKapal* ship = nullptr;
+    ElmKontainer* child = nullptr;
+    NodeBST* record = nullptr;
+    prepareAggregatePreflightApplication(app, false, ship, child, record);
+
+    // Simulate stale TEU and weight counters with an empty active Child chain.
+    ship->info.teuTerpakai = 1;
+    ship->info.totalBeratTon = 10.0;
+    const int originalTEU = ship->info.teuTerpakai;
+    const double originalWeight = ship->info.totalBeratTon;
+
+    const std::string transcript = runExistingApplicationSession(
+        app, "2\\n3\\nKPL-AGG-PREFLIGHT\\nMSKU1234565\\nMuatan Baru\\n0\\n");
+
+    assert(transcript.find("Agregat TEU/berat kapal tidak cocok dengan traversal Child aktif") !=
+           std::string::npos);
+    assert(ship->firstKontainer == nullptr);
+    assert(ship->info.teuTerpakai == originalTEU);
+    assert(ship->info.totalBeratTon == originalWeight);
+    assert(record->info.status == StatusKontainer::TERDAFTAR);
+    assert(record->info.kodeKapal.empty());
+    assert(child == nullptr);
+}
+
+void testUnloadRejectsCorruptShipAggregateAtomically() {
+    Application app;
+    ElmKapal* ship = nullptr;
+    ElmKontainer* child = nullptr;
+    NodeBST* record = nullptr;
+    prepareAggregatePreflightApplication(app, true, ship, child, record);
+
+    // TEU remains correct, but the stored weight no longer matches the full Child sum.
+    ship->info.totalBeratTon = 11.0;
+    const int originalTEU = ship->info.teuTerpakai;
+    const double originalWeight = ship->info.totalBeratTon;
+    ElmKontainer* const originalFirstChild = ship->firstKontainer;
+
+    const std::string transcript = runExistingApplicationSession(
+        app, "2\\n4\\nKPL-AGG-PREFLIGHT\\nMSKU1234565\\n0\\n");
+
+    assert(transcript.find("Agregat TEU/berat kapal tidak cocok dengan traversal Child aktif") !=
+           std::string::npos);
+    assert(ship->firstKontainer == originalFirstChild);
+    assert(ship->firstKontainer == child);
+    assert(child->ownerShip == ship);
+    assert(child->next == nullptr);
+    assert(ship->info.teuTerpakai == originalTEU);
+    assert(ship->info.totalBeratTon == originalWeight);
+    assert(record->info.status == StatusKontainer::DIMUAT);
+    assert(record->info.kodeKapal == "KPL-AGG-PREFLIGHT");
+}
+
+void testPermanentDeleteRejectsCorruptShipAggregateAtomically() {
+    Application app;
+    ElmKapal* ship = nullptr;
+    ElmKontainer* child = nullptr;
+    NodeBST* record = nullptr;
+    prepareAggregatePreflightApplication(app, true, ship, child, record);
+
+    // The Child chain is valid, but the stored TEU count is too large.
+    ship->info.teuTerpakai = 2;
+    const int originalTEU = ship->info.teuTerpakai;
+    const double originalWeight = ship->info.totalBeratTon;
+    ElmKontainer* const originalFirstChild = ship->firstKontainer;
+
+    const std::string transcript = runExistingApplicationSession(
+        app, "2\\n11\\nMSKU1234565\\nY\\n0\\n");
+
+    assert(transcript.find("agregat TEU/berat kapal tidak cocok dengan traversal Child aktif") !=
+           std::string::npos);
+    assert(ship->firstKontainer == originalFirstChild);
+    assert(ship->firstKontainer == child);
+    assert(child->ownerShip == ship);
+    assert(child->next == nullptr);
+    assert(ship->info.teuTerpakai == originalTEU);
+    assert(ship->info.totalBeratTon == originalWeight);
+    assert(findNodeBST(app.*access(ApplicationBstRootAccess{}), "MSKU1234565") == record);
+    assert(record->info.status == StatusKontainer::DIMUAT);
+    assert(record->info.kodeKapal == "KPL-AGG-PREFLIGHT");
+}
+
 void testAdaptiveWeightFormatterAndHeaviestReport() {
     assert(formatBeratTon(0.0) == "0.00");
     assert(formatBeratTon(0.30) == "0.30");
@@ -952,6 +1076,9 @@ int main() {
     testApplicationPreflightRejectsCorruptOwnershipAtomically();
     testShipAggregateValidationHelpers();
     testTransshipmentChecksBothShipAggregates();
+    testLoadRejectsCorruptShipAggregateAtomically();
+    testUnloadRejectsCorruptShipAggregateAtomically();
+    testPermanentDeleteRejectsCorruptShipAggregateAtomically();
     testAdaptiveWeightFormatterAndHeaviestReport();
     testAsciiWhitespaceNormalizationHelper();
     testUnbalancedDiagnostics();
