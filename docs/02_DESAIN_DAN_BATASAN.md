@@ -101,13 +101,15 @@ Kebijakan penghapusan kapal dijalankan berurutan: lapisan aplikasi memeriksa sel
 | Operasi | Perkiraan biaya | Keterangan |
 |---|---|---|
 | `mllHasParentCycle` | `O(P)` | Floyd slow/fast pointer pada daftar Parent |
-| `mllHasChildCycle` | `O(C)` | Floyd slow/fast pointer pada daftar Child satu Parent |
-| `insertLastKapal` | `O(P + C)` | Validasi ownership, siklus, dan konsistensi list sebelum memakai pointer `last` |
-| `insertFirstKontainer` | `O(P + C)` | Validasi list/Parent pemilik, ownership Child, dan siklus sebelum menyisipkan |
+| `mllHasChildCycle` | `O(Cp)` | Floyd slow/fast pointer pada daftar Child satu Parent |
+| `insertLastKapal` | `O(P + CΣ)` | Validasi ownership, siklus, dan konsistensi semua node sebelum memakai pointer `last` |
+| `insertFirstKontainer` | `O(P + CΣ)` | Validasi list/Parent pemilik, ownership Child, dan siklus pada seluruh list sebelum menyisipkan |
 | `findKapal` | `O(P)` | P adalah jumlah Parent |
-| `findKontainer` / `detachKontainer` | `O(C)` | C adalah jumlah Child pada satu Parent |
-| `deleteKapal` | `O(P + C)` | Memvalidasi list/ownership sebelum mencari Parent dan melepas node |
+| `findKontainer` / `detachKontainer` | `O(Cp)` | Cp adalah jumlah Child pada satu Parent |
+| `deleteKapal` | `O(P + CΣ)` | Memvalidasi ownership dan siklus seluruh list sebelum mencari Parent dan melepas node |
 | Search/insert/delete BST | `O(h)` | h adalah tinggi BST; terburuk `O(n)`; BST tetap tidak self-balancing |
+
+Keterangan: `P` adalah jumlah Parent, `Cp` adalah jumlah Child pada satu Parent, dan `CΣ` adalah jumlah seluruh Child pada semua Parent di dalam satu `ListKapal`.
 
 ## 9. Validasi input dan batas simulasi
 
