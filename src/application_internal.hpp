@@ -39,7 +39,9 @@ inline bool relativeWeightEqual(double left, double right) {
     return scale > 0.0 && std::fabs(left - right) <= scale * 1e-12;
 }
 
-inline bool shipChildrenMatchAggregates(const ElmKapal& ship) {
+// Full-chain transaction preflight: recompute active Child TEU and weight before
+// any application flow changes MLL pointers, Parent aggregates, or BST state.
+inline bool preflightShipAggregateIntegrity(const ElmKapal& ship) {
     if (mllHasChildCycle(&ship) || ship.info.kapasitasTEU <= 0 ||
         ship.info.teuTerpakai < 0 || ship.info.teuTerpakai > ship.info.kapasitasTEU ||
         !std::isfinite(ship.info.totalBeratTon) || ship.info.totalBeratTon < 0.0) {
@@ -64,6 +66,11 @@ inline bool shipChildrenMatchAggregates(const ElmKapal& ship) {
     return calculatedTEU == ship.info.teuTerpakai &&
            calculatedTEU <= ship.info.kapasitasTEU &&
            relativeWeightEqual(calculatedWeight, ship.info.totalBeratTon);
+}
+
+// Backward-compatible name used by the existing transshipment and ship-delete flows.
+inline bool shipChildrenMatchAggregates(const ElmKapal& ship) {
+    return preflightShipAggregateIntegrity(ship);
 }
 
 inline bool tambahAtauHitungPemilik(ListPemilik& list, const std::string& name) {
