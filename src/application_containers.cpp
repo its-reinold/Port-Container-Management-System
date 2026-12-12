@@ -72,10 +72,17 @@ bool Application::loadContainerInternal(const std::string& shipCode,
                                         const std::string& containerNumber,
                                         const std::string& cargo,
                                         std::string& message) {
+    message.clear();
+
+    if (!mllVerifyAllOwnership(daftarKapal_)) {
+        message = "Pemuatan dibatalkan: preflight integritas ownership MLL gagal "
+                  "(kepemilikan, link Parent/Child, atau siklus pointer). Audit diperlukan.";
+        return false;
+    }
+
     ElmKapal* ship = findKapal(daftarKapal_, shipCode);
     NodeBST* record = findNodeBST(rootBST_, containerNumber);
     bool valid = true;
-    message.clear();
 
     if (ship == nullptr) {
         valid = false;
@@ -83,6 +90,9 @@ bool Application::loadContainerInternal(const std::string& shipCode,
     } else if (record == nullptr) {
         valid = false;
         message = "Kontainer belum terdaftar pada BST.";
+    } else if (!shipChildrenMatchAggregates(*ship)) {
+        valid = false;
+        message = "Agregat TEU/berat kapal tujuan tidak sinkron dengan hasil traversal Child; pemuatan dibatalkan.";
     } else if (record->info.status == StatusKontainer::DIMUAT) {
         valid = false;
         message = "Kontainer sedang DIMUAT; relasi ganda ditolak.";
@@ -97,9 +107,6 @@ bool Application::loadContainerInternal(const std::string& shipCode,
                record->info.beratTon > MAX_CONTAINER_WEIGHT_TON) {
         valid = false;
         message = "Metadata berat kontainer tidak valid.";
-    } else if (!std::isfinite(ship->info.totalBeratTon) || ship->info.totalBeratTon < 0.0) {
-        valid = false;
-        message = "Agregat berat kapal tidak valid; transaksi dibatalkan.";
     }
 
     int required = -1;
@@ -121,8 +128,8 @@ bool Application::loadContainerInternal(const std::string& shipCode,
         message = "Kapasitas kapal tidak mencukupi atau agregat TEU tidak valid. Sisa TEU: " +
                   std::to_string(ship->info.kapasitasTEU - ship->info.teuTerpakai) + ".";
     }
-    if (valid && static_cast<double>(ship->info.totalBeratTon) + record->info.beratTon >
-                     static_cast<double>(std::numeric_limits<double>::max())) {
+    if (valid && ship->info.totalBeratTon >
+                     std::numeric_limits<double>::max() - record->info.beratTon) {
         valid = false;
         message = "Penambahan berat berisiko melampaui rentang numerik.";
     }
@@ -179,10 +186,17 @@ void Application::loadContainer(bool& running) {
 bool Application::unloadContainerInternal(const std::string& shipCode,
                                           const std::string& containerNumber,
                                           std::string& message) {
+    message.clear();
+
+    if (!mllVerifyAllOwnership(daftarKapal_)) {
+        message = "Pembongkaran dibatalkan: preflight integritas ownership MLL gagal "
+                  "(kepemilikan, link Parent/Child, atau siklus pointer). Audit diperlukan.";
+        return false;
+    }
+
     ElmKapal* ship = findKapal(daftarKapal_, shipCode);
     NodeBST* record = findNodeBST(rootBST_, containerNumber);
     bool valid = true;
-    message.clear();
 
     if (ship == nullptr || record == nullptr) {
         valid = false;
@@ -190,6 +204,9 @@ bool Application::unloadContainerInternal(const std::string& shipCode,
     } else if (record->info.status != StatusKontainer::DIMUAT || record->info.kodeKapal != shipCode) {
         valid = false;
         message = "Status atau kode kapal aktif tidak cocok.";
+    } else if (!shipChildrenMatchAggregates(*ship)) {
+        valid = false;
+        message = "Agregat TEU/berat kapal asal tidak sinkron dengan hasil traversal Child; pembongkaran dibatalkan.";
     } else {
         ElmKontainer* child = findKontainer(ship, containerNumber);
         if (child == nullptr) {
@@ -199,28 +216,31 @@ bool Application::unloadContainerInternal(const std::string& shipCode,
                    !sameContainerData(child->info, record->info)) {
             valid = false;
             message = "Relasi Child tidak unik atau metadata Child/BST tidak cocok. Data tidak diubah.";
-        } else if (kebutuhanTEU(child->info.ukuranKaki) < 1 ||
-                   ship->info.teuTerpakai < kebutuhanTEU(child->info.ukuranKaki) ||
-                   !isPositiveFinite(child->info.beratTon) ||
-                   child->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
-                   !std::isfinite(ship->info.totalBeratTon) ||
-                   ship->info.totalBeratTon + WEIGHT_ROUNDING_TOLERANCE_TON < child->info.beratTon) {
-            valid = false;
-            message = "Agregat TEU/berat kapal tidak cukup untuk pembongkaran; audit diperlukan.";
         } else {
             ElmKontainer* detached = detachKontainer(ship, containerNumber);
             if (detached == nullptr) {
                 valid = false;
                 message = "Pelepasan Child gagal. Data tidak diubah.";
             } else {
-                const int required = kebutuhanTEU(detached->info.ukuranKaki);
-                ship->info.teuTerpakai -= required;
-                ship->info.totalBeratTon -= detached->info.beratTon;
-                if (ship->info.totalBeratTon < 0.0 &&
-                    ship->info.totalBeratTon > -WEIGHT_ROUNDING_TOLERANCE_TON) {
-                    ship->info.totalBeratTon = 0.0;
-                }
                 record->info.status = StatusKontainer::DIBONGKAR;
+
+                if (ship->firstKontainer == nullptr) {
+                    // An empty ship must have exact zero aggregates, not a floating-point residue.
+                    ship->info.teuTerpakai = 0;
+                    ship->info.totalBeratTon = 0.0;
+                } else {
+                    int remainingTEU = 0;
+                    double remainingWeight = 0.0;
+                    const ElmKontainer* remaining = ship->firstKontainer;
+                    while (remaining != nullptr) {
+                        remainingTEU += kebutuhanTEU(remaining->info.ukuranKaki);
+                        remainingWeight += remaining->info.beratTon;
+                        remaining = remaining->next;
+                    }
+                    ship->info.teuTerpakai = remainingTEU;
+                    ship->info.totalBeratTon = remainingWeight;
+                }
+
                 delete detached;
                 message = "Pembongkaran berhasil. BST dipertahankan dengan status DIBONGKAR.";
             }
@@ -315,70 +335,101 @@ void Application::trackContainer(bool& running) const {
 }
 
 void Application::permanentDeleteContainer(bool& running) {
+    if (!mllVerifyAllOwnership(daftarKapal_)) {
+        std::cout << "Penghapusan kontainer dibatalkan: preflight integritas ownership MLL gagal "
+                     "(kepemilikan, link Parent/Child, atau siklus pointer). Audit diperlukan.\n";
+        return;
+    }
+
     std::string rawNumber;
     bool confirmed = false;
     if (!readRequiredText("Nomor kontainer yang akan dihapus permanen: ", rawNumber, 32U)) {
         running = false;
-    } else {
-        std::string number;
-        std::string reason;
-        if (!validateContainerNumber(rawNumber, number, reason)) {
-            std::cout << "Penghapusan ditolak: " << reason << "\n";
-        } else {
-            NodeBST* record = findNodeBST(rootBST_, number);
-            if (record == nullptr) {
-                std::cout << "Nomor tidak ditemukan pada BST.\n";
-            } else if (!readYesNo("Hapus permanen dari MLL/BST? [Y/T]: ", confirmed)) {
-                running = false;
-            } else if (confirmed) {
-                bool ready = true;
-                ElmKapal* ownerShip = nullptr;
-                if (record->info.status == StatusKontainer::DIMUAT) {
-                    ownerShip = findKapal(daftarKapal_, record->info.kodeKapal);
-                    const ElmKontainer* activeChild = findKontainer(ownerShip, number);
-                    if (ownerShip == nullptr || activeChild == nullptr ||
-                        hitungKapalDariKontainer(daftarKapal_, number) != 1 ||
-                        !sameContainerData(activeChild->info, record->info)) {
-                        ready = false;
-                        std::cout << "Dibatalkan: relasi MLL dan metadata BST tidak cocok.\n";
-                    } else if (kebutuhanTEU(activeChild->info.ukuranKaki) < 1 ||
-                               ownerShip->info.teuTerpakai < kebutuhanTEU(activeChild->info.ukuranKaki) ||
-                               !isPositiveFinite(activeChild->info.beratTon) ||
-                               activeChild->info.beratTon > MAX_CONTAINER_WEIGHT_TON ||
-                               !std::isfinite(ownerShip->info.totalBeratTon) ||
-                               ownerShip->info.totalBeratTon + WEIGHT_ROUNDING_TOLERANCE_TON < activeChild->info.beratTon) {
-                        ready = false;
-                        std::cout << "Dibatalkan: agregat kapal tidak konsisten; audit diperlukan.\n";
-                    }
-                } else if (hitungKapalDariKontainer(daftarKapal_, number) != 0) {
-                    ready = false;
-                    std::cout << "Dibatalkan: ditemukan Child aktif untuk status non-DIMUAT.\n";
-                }
+        return;
+    }
 
-                if (ready) {
-                    if (ownerShip != nullptr) {
-                        ElmKontainer* detached = detachKontainer(ownerShip, number);
-                        if (detached != nullptr) {
-                            ownerShip->info.teuTerpakai -= kebutuhanTEU(detached->info.ukuranKaki);
-                            ownerShip->info.totalBeratTon -= detached->info.beratTon;
-                            if (ownerShip->info.totalBeratTon < 0.0 &&
-                                ownerShip->info.totalBeratTon > -WEIGHT_ROUNDING_TOLERANCE_TON) {
-                                ownerShip->info.totalBeratTon = 0.0;
-                            }
-                            delete detached;
-                        } else {
-                            ready = false;
-                        }
-                    }
-                    if (ready && deleteNodeBST(rootBST_, number)) {
-                        std::cout << "Kontainer berhasil dihapus permanen dari MLL (bila aktif) dan BST.\n";
-                    } else if (ready) {
-                        std::cout << "Node BST tidak berhasil dihapus.\n";
-                    }
-                }
-            } else {
-                std::cout << "Penghapusan dibatalkan pengguna.\n";
-            }
+    std::string number;
+    std::string reason;
+    if (!validateContainerNumber(rawNumber, number, reason)) {
+        std::cout << "Penghapusan ditolak: " << reason << "\n";
+        return;
+    }
+
+    NodeBST* record = findNodeBST(rootBST_, number);
+    if (record == nullptr) {
+        std::cout << "Nomor tidak ditemukan pada BST.\n";
+        return;
+    }
+    if (!readYesNo("Hapus permanen dari MLL/BST? [Y/T]: ", confirmed)) {
+        running = false;
+        return;
+    }
+    if (!confirmed) {
+        std::cout << "Penghapusan dibatalkan pengguna.\n";
+        return;
+    }
+
+    ElmKapal* ownerShip = nullptr;
+    if (record->info.status == StatusKontainer::DIMUAT) {
+        ownerShip = findKapal(daftarKapal_, record->info.kodeKapal);
+        if (ownerShip == nullptr) {
+            std::cout << "Dibatalkan: Parent kapal aktif tidak ditemukan.\n";
+            return;
         }
+        if (!shipChildrenMatchAggregates(*ownerShip)) {
+            std::cout << "Dibatalkan: agregat TEU/berat kapal tidak sinkron dengan seluruh Child; audit diperlukan.\n";
+            return;
+        }
+
+        const ElmKontainer* activeChild = findKontainer(ownerShip, number);
+        if (activeChild == nullptr ||
+            hitungKapalDariKontainer(daftarKapal_, number) != 1 ||
+            !sameContainerData(activeChild->info, record->info)) {
+            std::cout << "Dibatalkan: relasi MLL dan metadata BST tidak cocok.\n";
+            return;
+        }
+    } else if (record->info.status == StatusKontainer::TERDAFTAR ||
+               record->info.status == StatusKontainer::DIBONGKAR) {
+        // The global ownership preflight makes this traversal safe; no active Child may
+        // remain for a registry record that is not in DIMUAT state.
+        if (hitungKapalDariKontainer(daftarKapal_, number) != 0) {
+            std::cout << "Dibatalkan: ditemukan orphan/ghost Child aktif untuk status non-DIMUAT.\n";
+            return;
+        }
+    } else {
+        std::cout << "Dibatalkan: status BST tidak dikenali; node tidak dihapus.\n";
+        return;
+    }
+
+    if (ownerShip != nullptr) {
+        ElmKontainer* detached = detachKontainer(ownerShip, number);
+        if (detached == nullptr) {
+            std::cout << "Dibatalkan: Child gagal dilepas; node BST dipertahankan.\n";
+            return;
+        }
+
+        if (ownerShip->firstKontainer == nullptr) {
+            // Normalize the empty Parent to exact zero after its last Child is removed.
+            ownerShip->info.teuTerpakai = 0;
+            ownerShip->info.totalBeratTon = 0.0;
+        } else {
+            int remainingTEU = 0;
+            double remainingWeight = 0.0;
+            const ElmKontainer* remaining = ownerShip->firstKontainer;
+            while (remaining != nullptr) {
+                remainingTEU += kebutuhanTEU(remaining->info.ukuranKaki);
+                remainingWeight += remaining->info.beratTon;
+                remaining = remaining->next;
+            }
+            ownerShip->info.teuTerpakai = remainingTEU;
+            ownerShip->info.totalBeratTon = remainingWeight;
+        }
+        delete detached;
+    }
+
+    if (deleteNodeBST(rootBST_, number)) {
+        std::cout << "Kontainer berhasil dihapus permanen dari MLL (bila aktif) dan BST.\n";
+    } else {
+        std::cout << "Node BST tidak berhasil dihapus.\n";
     }
 }

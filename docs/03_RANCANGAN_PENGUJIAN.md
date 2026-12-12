@@ -22,6 +22,10 @@ Self-test yang disediakan memeriksa:
 - Insert Parent, insert Child, detach Child, delete Parent kosong (awal/tengah/akhir), penolakan delete Parent yang masih memiliki Child, dan cleanup MLL.
 - Penolakan penyisipan ulang Parent/Child yang sudah dimiliki struktur lain, pemeriksaan penanda ownership, serta deteksi siklus Parent/Child dengan Floyd cycle detection.
 - Validasi ulang agregat seluruh Child pada kapal asal dan tujuan sebelum transshipment; kedua kapal diuji dengan agregat TEU/berat yang sesuai maupun yang sengaja dibuat tidak sesuai pada unit test.
+- Preflight ownership MLL sebelum load, unload, dan permanent delete; ownerShip salah, ownerList salah, serta Child cycle harus ditolak sebelum mutasi.
+- Load, unload, dan permanent delete melalui application flow harus menolak mismatch TEU/berat Parent dengan Child serta mempertahankan pointer, agregat, status BST, dan node registri.
+- Setelah seluruh Child dibongkar/dihapus, TEU dan berat Parent harus tepat 0/0.0; load ulang pada Parent kosong harus berhasil dan audit tetap OK.
+- Laporan kapal terberat, rekap negara, dan statistik mengecualikan kapal dengan agregat tidak valid, sedangkan laporan pemilik tetap menghitung seluruh BST.
 - Input berat `nan`, `inf`, negatif, trailing text, dan nilai di atas 30,0 ton ditolak; nilai tepat 30,0 ton diterima.
 - Akumulasi `0.1 + 0.2` ditampilkan sebagai 0.30 ton; setelah membongkar 0.1 ton, agregat yang tersisa ditampilkan sebagai 0.20 ton dan audit tetap lolos.
 - Berat positif sangat kecil (`1e-50`) tetap dipertahankan sebagai `double` dan tidak disempitkan ke `float`.
@@ -63,6 +67,18 @@ Self-test yang disediakan memeriksa:
 | M-22 | Tambah kapal dengan negara `Indonesia`, `indonesia`, dan `INDONESIA`, lalu menu 9 | Ketiganya masuk satu baris rekap negara. |
 | M-23 | Daftarkan kontainer dengan variasi `PT Samudra`, `pt samudra`, dan spasi ganda, lalu menu 7 | Variasi penulisan dihitung sebagai satu entitas pemilik; label bersih pertama ditampilkan. |
 | M-24 | Menu 15 | Tautan Tracktainer/COSCO ditampilkan; tidak ada prompt nomor kontainer atau request API. |
+| RT-E2E-01 | Load dengan total berat Parent mismatch | Ditolak sebelum insert; pointer Child, TEU, berat tersimpan, dan status BST tetap. |
+| RT-E2E-02 | Load dengan TEU Parent mismatch | Ditolak sebelum insert; semua snapshot tetap. |
+| RT-E2E-03 | Unload dengan total berat Parent mismatch | Ditolak sebelum detach; Child dan registri tetap. |
+| RT-E2E-04 | Unload dengan TEU Parent mismatch | Ditolak sebelum detach; semua snapshot tetap. |
+| RT-E2E-05 | Permanent delete dengan berat Parent mismatch | Ditolak; Child dan node BST tetap ada. |
+| RT-E2E-06 | Permanent delete dengan TEU Parent mismatch | Ditolak; Child dan node BST tetap ada. |
+| RT-E2E-07 | Load, unload, lalu load ulang pada keadaan konsisten | Operasi berhasil dan audit menu 14 OK. |
+| RT-E2E-08 | Permanent delete pada keadaan konsisten | Child/registri terhapus sesuai status dan audit menu 14 OK. |
+| RT-RECOVERY | Agregat rusak, transaksi ditolak, agregat dipulihkan, transaksi diulang | Penolakan atomik, operasi ulang berhasil, audit OK. |
+| RT-ZERO-SNAP | Load seluruh Child, unload sampai Parent kosong, lalu load ulang | TEU = 0 dan berat = 0.0 secara eksak sebelum load ulang; audit OK. |
+| RT-OWNERSHIP | Uji ownerShip, ownerList, dan Child cycle untuk load/unload/permanent delete | Ketiganya ditolak sebelum mutasi; pointer dipulihkan sebelum cleanup. |
+
 | M-25 | Self-test `deleteKapal` | Parent kosong pertama/tengah/terakhir dapat dihapus; Parent dengan Child ditolak. |
 
 ## C. Smoke test yang dijalankan saat pembuatan

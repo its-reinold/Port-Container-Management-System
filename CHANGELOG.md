@@ -15,6 +15,12 @@ All notable project changes are documented here.
 - Separate menu 5 local registry tracking from menu 15, which now displays only the external Tracktainer/COSCO reference.
 - Show an explicit no-active-cargo message in the ship-weight report.
 - Add regression tests for Parent deletion, report grouping, menu separation, and early size validation.
+- Add full MLL ownership preflight before load, unload, and permanent container deletion; validate the affected ship's TEU and weight against every active Child before mutation.
+- Recompute Parent aggregates from remaining Child nodes after unload/permanent deletion and snap an empty ship to exact TEU 0 and weight 0.0.
+- Exclude ships that fail ownership or aggregate validation from heaviest-ship reports, country recaps, and MLL aggregate statistics while preserving the BST-based owner report.
+- Add application-flow regression tests for load/unload/permanent-delete aggregate mismatch rejection, atomic state preservation, recovery, zero-snap reload, and ownerShip/ownerList/Child-cycle preflight.
+- PR #11: add full MLL Parent/Child ownership verification and atomic ownership preflight for transshipment and ship auto-unload; consolidate BST diagnostics into a post-order metrics pass with mutation invalidation.
+- PR #12: populate the thread-local BST diagnostics cache on accessor misses and test sequential accessors, insert/delete/clear invalidation, and ListKapal endpoint corruption.
 
 ## 1.0.2 — 2026-12-11
 

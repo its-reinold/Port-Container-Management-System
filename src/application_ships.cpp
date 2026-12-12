@@ -121,22 +121,40 @@ void Application::showShips() const {
 }
 
 void Application::showMLLStatistics() const {
+    std::cout << "\nSTATISTIK MLL-00\n";
+    if (!mllVerifyAllOwnership(daftarKapal_)) {
+        std::cout << "PERINGATAN: struktur MLL gagal preflight ownership; statistik Parent/Child/TEU/berat tidak dihitung.\n";
+        std::cout << "Jumlah node registri BST  : " << jumlahNodeBST(rootBST_) << "\n";
+        return;
+    }
+
     int ships = 0;
+    int validShips = 0;
+    int excludedShips = 0;
     int activeContainers = 0;
     int activeTEU = 0;
     double activeWeight = 0.0;
     const ElmKapal* ship = daftarKapal_.first;
     while (ship != nullptr) {
         ++ships;
-        activeContainers += hitungKontainerDariKapal(ship);
-        activeTEU += ship->info.teuTerpakai;
-        activeWeight += ship->info.totalBeratTon;
+        if (!shipChildrenMatchAggregates(*ship)) {
+            ++excludedShips;
+            std::cout << "PERINGATAN: kapal " << ship->info.kodeKapal
+                      << " dikecualikan dari statistik karena agregat TEU/berat tidak cocok dengan traversal Child.\n";
+        } else {
+            ++validShips;
+            activeContainers += hitungKontainerDariKapal(ship);
+            activeTEU += ship->info.teuTerpakai;
+            activeWeight += ship->info.totalBeratTon;
+        }
         ship = ship->next;
     }
-    std::cout << "\nSTATISTIK MLL-00\n";
+
     std::cout << "Jumlah Parent/kapal       : " << ships << "\n";
-    std::cout << "Jumlah Child aktif        : " << activeContainers << "\n";
-    std::cout << "Total TEU terpakai        : " << activeTEU << "\n";
-    std::cout << "Total berat aktif         : " << formatBeratTon(activeWeight) << " ton\n";
+    std::cout << "Kapal lolos validasi      : " << validShips << "\n";
+    std::cout << "Kapal dikecualikan        : " << excludedShips << "\n";
+    std::cout << "Jumlah Child aktif valid  : " << activeContainers << "\n";
+    std::cout << "Total TEU terpakai valid  : " << activeTEU << "\n";
+    std::cout << "Total berat aktif valid   : " << formatBeratTon(activeWeight) << " ton\n";
     std::cout << "Jumlah node registri BST  : " << jumlahNodeBST(rootBST_) << "\n";
 }
