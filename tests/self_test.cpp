@@ -511,7 +511,7 @@ void testAdaptiveWeightFormatterAndHeaviestReport() {
         "3\nKPL-LOW\nMSKU1234565\nMuatan A\n"
         "2\nCMAU1122332\n20\n0.00003\nPemilik B\n"
         "3\nKPL-HIGH\nCMAU1122332\nMuatan B\n"
-        "6\n"
+        "7\n"
         "0\n");
     const std::size_t reportStart = transcript.find("LAPORAN 1 — KAPAL");
     const std::size_t reportEnd = transcript.find("LAPORAN 2 — PEMILIK", reportStart);
