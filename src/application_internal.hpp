@@ -25,7 +25,7 @@ inline void printLine() {
 inline bool sameContainerData(const InfoKontainer& child, const InfoBST& registry) {
     return child.nomorKontainer == registry.nomorKontainer &&
            child.ukuranKaki == registry.ukuranKaki &&
-           hampirSama(child.beratTon, registry.beratTon) &&
+           child.beratTon == registry.beratTon &&
            child.pemilik == registry.pemilik;
 }
 
