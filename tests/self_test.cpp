@@ -870,7 +870,7 @@ void testLoadRejectsCorruptShipAggregateAtomically() {
     const double originalWeight = ship->info.totalBeratTon;
 
     const std::string transcript = runExistingApplicationSession(
-        app, "2\\n3\\nKPL-AGG-PREFLIGHT\\nMSKU1234565\\nMuatan Baru\\n0\\n");
+        app, "2\n3\nKPL-AGG-PREFLIGHT\nMSKU1234565\nMuatan Baru\n0\n");
 
     assert(transcript.find("Agregat TEU/berat kapal tidak cocok dengan traversal Child aktif") !=
            std::string::npos);
@@ -896,7 +896,7 @@ void testUnloadRejectsCorruptShipAggregateAtomically() {
     ElmKontainer* const originalFirstChild = ship->firstKontainer;
 
     const std::string transcript = runExistingApplicationSession(
-        app, "2\\n4\\nKPL-AGG-PREFLIGHT\\nMSKU1234565\\n0\\n");
+        app, "2\n4\nKPL-AGG-PREFLIGHT\nMSKU1234565\n0\n");
 
     assert(transcript.find("Agregat TEU/berat kapal tidak cocok dengan traversal Child aktif") !=
            std::string::npos);
@@ -924,7 +924,7 @@ void testPermanentDeleteRejectsCorruptShipAggregateAtomically() {
     ElmKontainer* const originalFirstChild = ship->firstKontainer;
 
     const std::string transcript = runExistingApplicationSession(
-        app, "2\\n11\\nMSKU1234565\\nY\\n0\\n");
+        app, "2\n11\nMSKU1234565\nY\n0\n");
 
     assert(transcript.find("agregat TEU/berat kapal tidak cocok dengan traversal Child aktif") !=
            std::string::npos);
