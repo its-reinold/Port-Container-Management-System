@@ -13,8 +13,27 @@
 #include <new>
 #include <ostream>
 #include <string>
+#include <sstream>
 
 using namespace app_detail;
+
+namespace {
+
+bool hampirSamaUntukLaporan(double left, double right) {
+    const double leftMagnitude = std::fabs(left);
+    const double rightMagnitude = std::fabs(right);
+    const double scale = (leftMagnitude > rightMagnitude) ? leftMagnitude : rightMagnitude;
+    constexpr double RELATIVE_EPSILON = 1e-12;
+    return std::fabs(left - right) <= RELATIVE_EPSILON * scale;
+}
+
+std::string formatBeratLaporan(double weight) {
+    std::ostringstream formatted;
+    formatted << std::setprecision(12) << std::defaultfloat << weight;
+    return formatted.str();
+}
+
+} // namespace
 
 void Application::showRequiredReports() const {
     printLine();
@@ -36,9 +55,9 @@ void Application::showRequiredReports() const {
     } else {
         ship = daftarKapal_.first;
         while (ship != nullptr) {
-            if (hampirSama(ship->info.totalBeratTon, maximumWeight)) {
+            if (hampirSamaUntukLaporan(ship->info.totalBeratTon, maximumWeight)) {
                 std::cout << "- " << ship->info.kodeKapal << " | " << ship->info.nama
-                          << " | " << std::fixed << std::setprecision(2) << maximumWeight << " ton\n";
+                          << " | " << formatBeratLaporan(ship->info.totalBeratTon) << " ton\n";
             }
             ship = ship->next;
         }
