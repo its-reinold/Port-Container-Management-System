@@ -38,10 +38,10 @@ Self-test yang disediakan memeriksa:
 - Berat positif kecil tidak tercetak menjadi 0.00; perbandingan relatif tidak mengikutsertakan kapal yang lebih ringan sebagai false tie.
 - Perbandingan metadata berat Child/BST memakai exact equality karena Child disalin dari record registri.
 - Load data demo dan audit konsistensi awal.
-- \`testAddShipRejectsHistoricalBstShipCodeReuse()\` menghapus kapal yang masih dirujuk BST, lalu memastikan kode historis ditolak saat pendaftaran ulang.
-- \`testMenu5TrackContainer()\` menguji tracking kontainer yang ditemukan dan nomor valid yang tidak ada melalui menu 5.
-- \`testMenu10BstOperations()\` menjalankan traversal, minimum/maksimum, diagram/diagnostik, pencarian berhasil/gagal, dan keluar dari sub-menu 10.
-- \`testTransshipmentRejectsFullDestinationCapacity()\` memastikan kapasitas tujuan penuh menolak transaksi tanpa mengubah Child, agregat, status/kode BST, dan audit.
+- `testAddShipRejectsHistoricalBstShipCodeReuse()` menghapus kapal yang masih dirujuk BST, lalu memastikan kode historis ditolak saat pendaftaran ulang.
+- `testMenu5TrackContainer()` menguji tracking kontainer yang ditemukan dan nomor valid yang tidak ada melalui menu 5.
+- `testMenu10BstOperations()` menjalankan traversal, minimum/maksimum, diagram/diagnostik, pencarian berhasil/gagal, dan keluar dari sub-menu 10.
+- `testTransshipmentRejectsFullDestinationCapacity()` memastikan kapasitas tujuan penuh menolak transaksi tanpa mengubah Child, agregat, status/kode BST, dan audit.
 
 ## B. Skenario uji manual dari menu
 
