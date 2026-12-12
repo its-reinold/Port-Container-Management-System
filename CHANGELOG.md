@@ -4,6 +4,8 @@ All notable project changes are documented here.
 
 ## Unreleased
 
+- PR #11: preflight complete MLL ownership, endpoint, and cycle invariants before transshipment and ship deletion; consolidate BST height, node-count, and imbalance diagnostics through a shared traversal.
+- PR #12: populate the BST diagnostics cache on accessor misses, retain mutation invalidation, and add regression coverage for cache miss, mutation, and MLL endpoint edge cases.
 - Store container and ship weights using `double` end-to-end to avoid float precision loss in load, unload, transshipment, and reports.
 - Set the educational per-container weight input limit to 30.0 tons and reject larger values before registry insertion.
 - Add regression tests for decimal weight accumulation, unload precision, and over-limit weight rejection.
