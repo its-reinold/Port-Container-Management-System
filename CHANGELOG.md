@@ -20,6 +20,8 @@ All notable project changes are documented here.
 - Recompute ship TEU and weight aggregates from the Child traversal after load, unload, permanent deletion, and transshipment (including rollback), eliminating incremental floating-point residue and keeping empty ships at exact zero.
 - Exclude ships that fail ownership or aggregate validation from heaviest-ship reports, country recaps, and MLL aggregate statistics while preserving the BST-based owner report.
 - Add application-flow regression tests for load/unload/permanent-delete aggregate mismatch rejection, atomic state preservation, recovery, zero-snap reload, and ownerShip/ownerList/Child-cycle preflight.
+- Prevent reuse of deleted ship codes while any BST container record still references the code as its active or last ship; add application-flow regressions for historical-code reuse, menu 5 tracking, menu 10 BST operations, and full-destination transshipment rejection.
+- Synchronize unload/recompute documentation, document historical ship-code reservation, register the new self-test coverage, and repair the M-25 Markdown table row.
 - PR #11: add full MLL Parent/Child ownership verification and atomic ownership preflight for transshipment and ship auto-unload; consolidate BST diagnostics into a post-order metrics pass with mutation invalidation.
 - PR #12: populate the thread-local BST diagnostics cache on accessor misses and test sequential accessors, insert/delete/clear invalidation, and ListKapal endpoint corruption.
 

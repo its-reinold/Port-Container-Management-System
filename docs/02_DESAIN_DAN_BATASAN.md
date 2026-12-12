@@ -121,6 +121,7 @@ Batas ini adalah guard teknis proyek edukatif, bukan ketentuan standar atau kapa
 
 - Maksimal 500 Parent kapal dan 500 node registri kontainer.
 - Kode kapal 3–20 karakter, huruf A–Z, digit, dan tanda hubung; karakter pertama harus huruf dan karakter terakhir tidak boleh tanda hubung.
+- Kode kapal yang masih direferensikan oleh field `InfoBST::kodeKapal` pada satu atau lebih record BST (sebagai kapal aktif atau kapal terakhir) tidak boleh digunakan ulang setelah Parent dihapus. Kode baru dapat digunakan kembali setelah seluruh record BST yang menyimpan referensi tersebut dihapus permanen.
 - Nama kapal dan negara asal maksimal 80 karakter; nama pemilik maksimal 100 karakter.
 - Isi muatan maksimal 120 karakter.
 - Berat satu kontainer harus finite, positif, dan maksimal 30,0 ton.
