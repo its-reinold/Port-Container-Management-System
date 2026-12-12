@@ -43,23 +43,7 @@ void breakChildCycle(ElmKontainer* head) {
 }
 
 bool ownershipConsistent(const ListKapal& list) {
-    if (mllHasParentCycle(list) ||
-        ((list.first == nullptr) != (list.last == nullptr))) return false;
-    if (list.first == nullptr) return true;
-
-    const ElmKapal* lastVisited = nullptr;
-    const ElmKapal* ship = list.first;
-    while (ship != nullptr) {
-        if (ship->ownerList != &list || mllHasChildCycle(ship)) return false;
-        const ElmKontainer* child = ship->firstKontainer;
-        while (child != nullptr) {
-            if (child->ownerShip != ship) return false;
-            child = child->next;
-        }
-        lastVisited = ship;
-        ship = ship->next;
-    }
-    return lastVisited == list.last && list.last->next == nullptr;
+    return mllVerifyAllOwnership(list);
 }
 
 } // namespace
@@ -97,6 +81,40 @@ bool mllHasChildCycle(const ElmKapal* kapal) {
         if (slow == fast) return true;
     }
     return false;
+}
+
+bool mllVerifyAllOwnership(const ListKapal& list) {
+    if (mllHasParentCycle(list) ||
+        ((list.first == nullptr) != (list.last == nullptr))) {
+        return false;
+    }
+
+    const ElmKapal* parent = list.first;
+    const ElmKapal* previousParent = nullptr;
+    while (parent != nullptr) {
+        if (parent->ownerList != &list) return false;
+        if (previousParent != nullptr && previousParent->next != parent) return false;
+        if (mllHasChildCycle(parent)) return false;
+
+        const ElmKontainer* child = parent->firstKontainer;
+        const ElmKontainer* previousChild = nullptr;
+        while (child != nullptr) {
+            if (child->ownerShip != parent) return false;
+            if (previousChild != nullptr && previousChild->next != child) return false;
+            previousChild = child;
+            child = child->next;
+        }
+
+        // The current MLL-00 Child chain is singly linked: its terminal node
+        // is verified through the null next pointer; no prev/lastChild fields exist.
+        if (previousChild != nullptr && previousChild->next != nullptr) return false;
+
+        previousParent = parent;
+        parent = parent->next;
+    }
+
+    return previousParent == list.last &&
+           (list.last == nullptr || list.last->next == nullptr);
 }
 
 bool insertLastKapal(ListKapal& list, ElmKapal* kapal) {
