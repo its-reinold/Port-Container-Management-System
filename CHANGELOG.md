@@ -17,6 +17,7 @@ All notable project changes are documented here.
 - Add regression tests for Parent deletion, report grouping, menu separation, and early size validation.
 - Add full MLL ownership preflight before load, unload, and permanent container deletion; validate the affected ship's TEU and weight against every active Child before mutation.
 - Recompute Parent aggregates from remaining Child nodes after unload/permanent deletion and snap an empty ship to exact TEU 0 and weight 0.0.
+- Recompute ship TEU and weight aggregates from the Child traversal after load, unload, permanent deletion, and transshipment (including rollback), eliminating incremental floating-point residue and keeping empty ships at exact zero.
 - Exclude ships that fail ownership or aggregate validation from heaviest-ship reports, country recaps, and MLL aggregate statistics while preserving the BST-based owner report.
 - Add application-flow regression tests for load/unload/permanent-delete aggregate mismatch rejection, atomic state preservation, recovery, zero-snap reload, and ownerShip/ownerList/Child-cycle preflight.
 - PR #11: add full MLL Parent/Child ownership verification and atomic ownership preflight for transshipment and ship auto-unload; consolidate BST diagnostics into a post-order metrics pass with mutation invalidation.
