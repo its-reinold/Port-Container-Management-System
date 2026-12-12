@@ -61,7 +61,7 @@ Laporan kapal terberat, rekap berat per negara, dan statistik MLL juga memeriksa
 Empat operasi utama yang dijelaskan dalam desain proyek:
 
 1. **Muat kontainer** — validasi ownership MLL lebih dahulu, lalu validasi kapal, registri, dan agregat seluruh Child pada Parent tujuan; periksa status, ukuran, berat, isi muatan, relasi, dan kapasitas; buat Child dan ubah status BST setelah penyisipan berhasil.
-2. **Bongkar kontainer** — validasi ownership MLL dan agregat seluruh Child pada Parent sebelum detach; hitung ulang agregat Child tersisa (atau snap tepat ke nol bila kosong), ubah status menjadi `DIBONGKAR`, lalu bebaskan node Child.
+2. **Bongkar kontainer** — validasi ownership MLL dan agregat seluruh Child pada Parent sebelum detach; lepaskan Child dari linked list, ubah status record BST menjadi `DIBONGKAR`, hitung ulang TEU dan total berat dari Child yang tersisa melalui `recomputeShipAggregates(*ship)` (atau snap tepat ke nol bila kosong), lalu bebaskan node Child yang dilepas.
 3. **Lacak kontainer** — cari registri melalui BST, tampilkan status dan referensi kapal, serta verifikasi relasi MLL ketika status `DIMUAT`.
 4. **Laporan kapal dan pemilik** — hitung kapal dengan berat muatan aktif terbesar dan pemilik dengan jumlah registrasi BST terbanyak.
 
